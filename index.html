@@ -441,15 +441,33 @@ async function sbLoad(user){
  CL={db:{collection:c=>({doc:id=>({set:d=>sbPut(c,id,d),delete:()=>sbDel(c,id)})}),doc:p=>({set:d=>sbPut("meta",p.split("/")[1],d)})},user:null,uid:user.id,email:user.email,owner:true,edit:true,roles:{}};
  S.role="kur";S.panitiaId="";S.blocked=false;
 }
-function sbLogin(){
+function sbAuth(m0){
  return new Promise(res=>{
-  const o=document.createElement("div");o.className="ov";
-  o.innerHTML=`<form class="modal" style="max-width:380px"><h3>Log Masuk</h3><p class="hint" style="margin:-8px 0 14px">Sistem Pengurusan Kurikulum</p><div class="f"><label>E-mel</label><input type="email" name="e" required autocomplete="username"></div><div class="f"><label>Kata laluan</label><input type="password" name="p" required autocomplete="current-password"></div><div class="hint" id="le" style="color:var(--bad);min-height:16px"></div><div class="acts"><button class="btn pri">Log Masuk</button></div></form>`;
-  document.body.appendChild(o);
-  $("form",o).onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);$("#le").textContent="Memeriksa…";
-   const{data,error}=await SBC.auth.signInWithPassword({email:f.get("e"),password:f.get("p")});
-   if(error){$("#le").textContent="E-mel atau kata laluan salah.";return}
-   o.remove();res(data.user)}})}
+  const o=document.createElement("div");o.className="ov";document.body.appendChild(o);
+  const T={in:"Log Masuk",up:"Daftar Akaun",fg:"Lupa Kata Laluan",rc:"Kata Laluan Baru"},B={in:"Log Masuk",up:"Daftar",fg:"Hantar Pautan",rc:"Simpan"};
+  const fld=(l,n,t,ac)=>`<div class="f"><label>${l}</label><input type="${t}" name="${n}" required autocomplete="${ac}"${t==="password"?' minlength="8"':""}></div>`;
+  const lk=(m,t)=>`<a href="#" data-m="${m}" style="color:var(--blue);font-weight:600">${t}</a>`;
+  const show=(m,msg)=>{
+   o.innerHTML=`<form class="modal" style="max-width:380px"><h3>${T[m]}</h3><p class="hint" style="margin:-8px 0 14px">${m==="fg"?"Masukkan e-mel akaun. Pautan tetapan semula akan dihantar.":"Sistem Pengurusan Kurikulum"}</p>`
+    +(m==="rc"?"":fld("E-mel","e","email","username"))
+    +(m==="fg"?"":fld(m==="in"?"Kata laluan":"Kata laluan (min. 8 aksara)","p","password",m==="in"?"current-password":"new-password"))
+    +(m==="up"||m==="rc"?fld("Sahkan kata laluan","p2","password","new-password"):"")
+    +`<div class="hint" id="le" style="min-height:18px;margin:6px 0 10px">${msg||""}</div><button class="btn pri" style="width:100%;justify-content:center">${B[m]}</button>`
+    +`<div class="hint" style="display:flex;justify-content:space-between;margin-top:14px">${m==="in"?lk("fg","Lupa kata laluan?")+lk("up","Daftar akaun"):m==="rc"?"":lk("in","Kembali log masuk")}</div></form>`;
+   $$("a[data-m]",o).forEach(a=>a.onclick=e=>{e.preventDefault();show(a.dataset.m)});
+   $("form",o).onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),le=$("#le"),bt=$("button",o);
+    const E=f.get("e")||"",P=f.get("p")||"";
+    if((m==="up"||m==="rc")&&P!==f.get("p2")){le.textContent="Kata laluan tidak sama.";return}
+    le.textContent="Sebentar…";bt.disabled=true;
+    try{
+     if(m==="in"){const{data,error}=await SBC.auth.signInWithPassword({email:E,password:P});if(error)throw error;o.remove();res(data.user)}
+     else if(m==="up"){const{data,error}=await SBC.auth.signUp({email:E,password:P,options:{emailRedirectTo:location.origin}});if(error)throw error;
+      if(data.session){o.remove();res(data.user)}else show("in","Akaun dicipta. Semak e-mel dan klik pautan pengesahan, kemudian log masuk.")}
+     else if(m==="fg"){const{error}=await SBC.auth.resetPasswordForEmail(E,{redirectTo:location.origin});if(error)throw error;show("in","Jika e-mel itu berdaftar, pautan tetapan semula telah dihantar.")}
+     else{const{data,error}=await SBC.auth.updateUser({password:P});if(error)throw error;o.remove();res(data.user)}
+    }catch(er){bt.disabled=false;const t=String(er.message||er);
+     le.textContent=/invalid login/i.test(t)?"E-mel atau kata laluan salah.":/not confirmed/i.test(t)?"E-mel belum disahkan. Semak peti masuk.":/already registered/i.test(t)?"E-mel ini sudah berdaftar.":/rate limit|too many|seconds/i.test(t)?"Terlalu banyak percubaan. Cuba sebentar lagi.":/password/i.test(t)?"Kata laluan tidak diterima (min. 8 aksara).":"Gagal. Cuba lagi."}}};
+  show(m0||"in")})}
 /* ---- helpers: csv, files, images, qr ---- */
 function csvParse(t){
  const rows=[];let r=[],c="",q=false;t=t.replace(/^﻿/,"");
@@ -1171,8 +1189,9 @@ VIEWS.tetapan=el=>{
   try{
    await loadJS("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
    SBC=supabase.createClient(SB_URL,SB_KEY);
+   let rec=false;SBC.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY")rec=true});
    const{data:{session}}=await SBC.auth.getSession();
-   const user=session?session.user:await sbLogin();
+   const user=rec?await sbAuth("rc"):session?session.user:await sbAuth("in");
    await sbLoad(user);
    SBC.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")location.reload()});
   }catch(e){console.error(e);$("#view").innerHTML='<div class="card empty" style="margin:40px auto;max-width:420px"><h3 style="justify-content:center">Tidak dapat bersambung</h3>Semak internet, kemudian muat semula halaman.</div>';return}
