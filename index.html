@@ -367,8 +367,9 @@ function seed(){
 const VIEWS={};
 const ENV=typeof claude!=="undefined"&&!!claude.use;
 const COLS=["panitia","guru","program","rpt","rph","evid","murid","markah","jadual","bahan","takwim","pelan","log"];
-const skeleton=()=>{const s=seed();s.demo=false;COLS.forEach(c=>s[c]=[]);s.tugas={};return s};
-const localLoad=()=>{try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch{return seed()}};
+const skeleton=()=>{const s=seed();s.demo=false;s.panitiaId="";COLS.forEach(c=>s[c]=[]);s.tugas={};
+ ["sekolah","alamat","tel","emel","kod","pengetua","sukur"].forEach(k=>s.set[k]="");s.set.jenis="";s.set.jawPengetua="Guru Besar";s.set.jawSukur="Guru Penolong Kanan Kurikulum";return s};
+const localLoad=()=>{try{return JSON.parse(localStorage.getItem(KEY))||skeleton()}catch{return skeleton()}};
 function normalize(){if(S.evid===undefined&&!ENV)S.evid=seedEvid();COLS.forEach(c=>S[c]=S[c]||[]);S.tugas=S.tugas||{}}
 let S=ENV?skeleton():localLoad();normalize();
 /* ---- cloud sync (shared db) ---- */
@@ -968,7 +969,7 @@ VIEWS.dashboard=el=>{
  el.innerHTML=`
  ${empty?`<div class="card" style="margin-bottom:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(120deg,#eef2ff,#fff)"><div style="flex:1;min-width:240px"><b>Sistem masih kosong.</b><div class="hint">Isi sendiri melalui menu Guru &amp; Panitia, atau muatkan data contoh untuk cuba semua modul.</div></div><button class="btn pri" id="ld">Muat Data Contoh</button></div>`:""}
  <div class="dgrid"><div class="dmain">
-  <div class="welcome"><div><span class="eyebrow">${kur?"SETIAUSAHA KURIKULUM":"SETIAUSAHA PANITIA · "+esc(pName(S.panitiaId)).toUpperCase()}</span><h2>Selamat datang, ${esc(me.split(" ").slice(0,2).join(" "))}!</h2><p>${esc(S.set.sekolah)} · Tahun ${esc(S.set.tahun)}. Urus kurikulum, semak RPH, dan jana surat serta sijil dalam seminit.</p><div class="acts"><a class="btn gold" href="#surat">${ic("mail")}Surat Lantikan</a><a class="btn" href="#sijil">${ic("award")}Jana Sijil</a></div></div><div class="illu">${ILLU}</div></div>
+  <div class="welcome"><div><span class="eyebrow">${kur?"SETIAUSAHA KURIKULUM":"SETIAUSAHA PANITIA · "+esc(pName(S.panitiaId)).toUpperCase()}</span><h2>Selamat datang${me?", "+esc(me.split(" ").slice(0,2).join(" ")):""}!</h2><p>${esc(S.set.sekolah||"Sekolah anda")} · Tahun ${esc(S.set.tahun)}. Urus kurikulum, semak RPH, dan jana surat serta sijil dalam seminit.</p><div class="acts"><a class="btn gold" href="#surat">${ic("mail")}Surat Lantikan</a><a class="btn" href="#sijil">${ic("award")}Jana Sijil</a></div></div><div class="illu">${ILLU}</div></div>
   <div class="grid g6" style="margin-bottom:22px">${st.map(([i,l,n,s,bg,c])=>`<div class="card stat" style="color:${c}"><div class="ic" style="background:${bg}">${ic(i)}</div><div><b style="color:var(--ink)">${n}</b><span>${l}</span><small>${s}</small></div></div>`).join("")}</div>
   <div class="sh"><h3>Akses Pantas</h3></div>
   <div class="qgrid">${QA.filter(q=>allowed(ROUTES.find(r=>r.id===q[0]))).map(([id,l,s,i,bg,c])=>`<a class="qa" href="#${id}" style="background:${bg}"><span class="qi" style="background:${c}">${ic(i)}</span><span class="qt"><b>${l}</b><small>${s}</small></span>${id==="surat"||id==="sijil"?'<em class="nw">BARU</em>':""}<span class="qc">${ic("chev")}</span></a>`).join("")}</div>
@@ -977,7 +978,7 @@ VIEWS.dashboard=el=>{
   ${pans.length?`<div class="sh"><h3>Panitia</h3><a href="#guru">Lihat semua ›</a></div><div class="cgrid">${pans.map((p,i)=>{const m=S.guru.filter(g=>g.panitiaId===p.id),k=m.find(g=>g.peranan==="Ketua Panitia");return`<div class="cc" style="background:${cg[i%3]}"><b>${esc(p.nama)}</b><small>Ketua: ${esc(k?k.nama.split(" ").slice(0,2).join(" "):"—")}</small><div class="av">${m.slice(0,4).map(g=>`<i>${esc(g.nama[0])}</i>`).join("")}<span>${m.length} ahli</span></div></div>`}).join("")}</div>`:""}
   <div class="card" style="margin-top:22px"><div class="sh" style="margin:0 0 10px"><h3>RPH Terkini</h3><a href="#rph">Lihat semua ›</a></div><div class="scroll"><table class="tbl"><thead><tr><th>Tarikh</th><th>Guru</th><th>Kelas</th><th>Topik</th><th>Status</th></tr></thead><tbody>${[...RP].sort((a,b)=>b.tarikh.localeCompare(a.tarikh)).slice(0,5).map(x=>`<tr><td>${fmtD(x.tarikh)}</td><td>${esc(gname(x.guruId))}</td><td>${esc(x.kelas)}</td><td><b>${esc(x.topik)}</b></td><td><span class="tag ${x.disemak?"t-ok":"t-warn"}">${x.disemak?"Disemak":"Belum"}</span></td></tr>`).join("")||'<tr><td colspan="5" class="empty">Tiada RPH.</td></tr>'}</tbody></table></div></div>
  </div>
- <div class="dside"><div class="card prof"><div class="pav">${esc(me[0]||"?")}</div><b>${esc(me)}</b><small>${kur?esc(S.set.jawSukur):"SU Panitia · "+esc(pName(S.panitiaId))}</small>${kur?'<a class="btn pri" href="#profil">Profil Sekolah</a>':'<a class="btn pri" href="#guru">Panitia Saya</a>'}</div>
+ <div class="dside"><div class="card prof"><div class="pav">${esc(me[0]||"?")}</div><b>${esc(me||"Isi Profil Sekolah")}</b><small>${kur?esc(S.set.jawSukur):"SU Panitia · "+esc(pName(S.panitiaId))}</small>${kur?'<a class="btn pri" href="#profil">Profil Sekolah</a>':'<a class="btn pri" href="#guru">Panitia Saya</a>'}</div>
   <div class="card">${calHTML()}</div>
   <div class="card"><h3><i></i>Peringatan</h3>${notifs().map(([x,r])=>`<a class="rem" href="#${r}"><span class="rd"></span>${esc(x)}</a>`).join("")}${upc.map(x=>`<a class="rem" href="#perancangan"><span class="rd" style="background:#22c55e"></span><span><b>${esc(x.tajuk)}</b><br><small>${fmtD(x.tarikh)}</small></span></a>`).join("")||(notifs().length?"":'<div class="empty" style="padding:14px">Tiada peringatan</div>')}</div></div></div>`;
  const ld=$("#ld");if(ld)ld.onclick=()=>{const s=seed();COLS.forEach(c=>{if(c!=="log")S[c]=s[c]});S.demo=true;save();shell();route()};
