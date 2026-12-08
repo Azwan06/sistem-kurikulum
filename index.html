@@ -281,7 +281,7 @@ input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:12p
   <div id="gsw" class="gsw"><input id="gs" type="search" placeholder="Cari guru, murid, program…" aria-label="Cari" autocomplete="off"><div id="gr" hidden></div></div>
   <div id="bellw" class="bellw"><button class="ico big" id="bell" aria-label="Notifikasi"></button><div id="np" hidden></div></div>
   <div class="pill hide-s"><div><small>Tarikh</small><b id="today"></b></div></div>
-  <div class="pill"><div class="avatar" id="av"></div><div><small>Peranan</small><select class="role" id="role" aria-label="Peranan"></select></div></div>
+  <div class="pill"><div class="avatar" id="av"></div><div><small>Peranan</small><select class="role" id="role" aria-label="Peranan"></select></div></div><button class="ico big" id="lo" hidden aria-label="Log keluar" title="Log keluar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
  </div>
  <div id="view"></div>
 </main>
@@ -445,7 +445,7 @@ function sbAuth(m0){
  return new Promise(res=>{
   const o=document.createElement("div");o.className="ov";document.body.appendChild(o);
   const T={in:"Log Masuk",up:"Daftar Akaun",fg:"Lupa Kata Laluan",rc:"Kata Laluan Baru"},B={in:"Log Masuk",up:"Daftar",fg:"Hantar Pautan",rc:"Simpan"};
-  const fld=(l,n,t,ac)=>`<div class="f"><label>${l}</label><input type="${t}" name="${n}" required autocomplete="${ac}"${t==="password"?' minlength="8"':""}></div>`;
+  const fld=(l,n,t,ac)=>`<div class="f"><label>${l}</label><input type="${t}" name="${n}" required autocomplete="${ac}"${t==="password"&&ac==="new-password"?' minlength="8"':""}></div>`;
   const lk=(m,t)=>`<a href="#" data-m="${m}" style="color:var(--blue);font-weight:600">${t}</a>`;
   const show=(m,msg)=>{
    o.innerHTML=`<form class="modal" style="max-width:380px"><h3>${T[m]}</h3><p class="hint" style="margin:-8px 0 14px">${m==="fg"?"Masukkan e-mel akaun. Pautan tetapan semula akan dihantar.":"Sistem Pengurusan Kurikulum"}</p>`
@@ -994,8 +994,8 @@ function shell(){
  $("#role").innerHTML=opts.join("");$("#role").disabled=!free;
  if(free)$("#role").value=S.role==="kur"?"kur":S.panitiaId;
  $("#av").textContent=S.role==="kur"?"K":"P";
- if(SBM&&CL)setTimeout(()=>{const l=$("#lo");if(l)l.onclick=async e=>{e.preventDefault();await SBC.auth.signOut();location.reload()}});
- $("#mode").innerHTML=CL&&SBM?`🟢 <b>Dalam talian</b><br>${esc(CL.email||"")}<br><a href="#" id="lo">Log keluar</a>`:CL?"🟢 <b>Dalam talian</b> — data dikongsi, log masuk akaun Claude":"🟡 <b>Setempat</b> — data dalam pelayar ini sahaja";
+ if(SBM&&CL){const l=$("#lo");l.hidden=false;l.onclick=async()=>{await SBC.auth.signOut();location.reload()}}
+ $("#mode").innerHTML=CL&&SBM?`🟢 <b>Dalam talian</b><br>${esc(CL.email||"")}`:CL?"🟢 <b>Dalam talian</b> — data dikongsi, log masuk akaun Claude":"🟡 <b>Setempat</b> — data dalam pelayar ini sahaja";
  const d=new Date();$("#today").textContent=`${d.getDate()} ${MS[d.getMonth()]} ${d.getFullYear()}`;
  renderBell();
 }
