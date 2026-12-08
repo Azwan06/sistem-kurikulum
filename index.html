@@ -264,6 +264,7 @@ nav a.on{background:linear-gradient(90deg,#5b45e0,#7c6cf0);color:#fff;box-shadow
  #bnav a,#bnav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#7b81a8;text-decoration:none;font-size:11px;font-weight:700;padding:6px 12px;border-radius:14px;cursor:pointer}
  #bnav svg{width:21px;height:21px}#bnav a.on{color:#5b45e0;background:#eef0ff}
 }
+input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;background:#fbfcff;font-size:14px}
 </style>
 </head>
 <body>
@@ -372,14 +373,17 @@ const skeleton=()=>{const s=seed();s.demo=false;s.panitiaId="";COLS.forEach(c=>s
  ["sekolah","alamat","tel","emel","kod","pengetua","sukur"].forEach(k=>s.set[k]="");s.set.jenis="";s.set.jawPengetua="Guru Besar";s.set.jawSukur="Guru Penolong Kanan Kurikulum";return s};
 const localLoad=()=>{try{return JSON.parse(localStorage.getItem(KEY))||skeleton()}catch{return skeleton()}};
 function normalize(){if(S.evid===undefined&&!ENV)S.evid=seedEvid();COLS.forEach(c=>S[c]=S[c]||[]);S.tugas=S.tugas||{}}
-let S=ENV?skeleton():localLoad();normalize();
+/* ---- Supabase (versi Vercel): login e-mel + data di awan. Kunci "publishable" memang untuk pelayar; keselamatan data oleh RLS. ---- */
+const SB_URL="https://qdbspontdwmqipkewevg.supabase.co",SB_KEY="sb_publishable_oVJ6geOVsm_o7ME9YlvvFQ_Yt1ovmGV";
+const SBM=!ENV&&!!SB_URL;
+let S=ENV||SBM?skeleton():localLoad();normalize();
 /* ---- cloud sync (shared db) ---- */
 let CL=null,AS=null,DL=null;const lastC={};let lastApp="";
 const appDoc=()=>JSON.stringify({set:S.set,tugas:S.tugas||{},demo:!!S.demo});
 const clone=o=>JSON.parse(JSON.stringify(o));
 function pushDiff(){
  if(!CL)return;
- const er=e=>{console.error(e);toast("Gagal simpan ke pelayan — semak akses (perlu Contributor)")};
+ const er=e=>{console.error(e);toast("Gagal simpan ke pelayan — semak sambungan atau log masuk semula")};
  COLS.forEach(c=>{const cur=new Map(S[c].map(x=>[x.id,JSON.stringify(x)])),prev=lastC[c]||new Map();
   cur.forEach((j,id)=>{if(prev.get(id)!==j)CL.db.collection(c).doc(id).set(JSON.parse(j)).catch(er)});
   prev.forEach((j,id)=>{if(!cur.has(id))CL.db.collection(c).doc(id).delete().catch(er)});lastC[c]=cur});
@@ -422,6 +426,30 @@ async function initCloud(){
  applyRole();
  return true;
 }
+/* ---- Supabase layer ---- */
+let SBC=null;
+const loadJS=u=>new Promise((ok,no)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+const sbPut=async(c,id,d)=>{const{error}=await SBC.from("docs").upsert({owner:CL.uid,col:c,id:String(id),data:d,updated_at:new Date().toISOString()},{onConflict:"owner,col,id"});if(error)throw error};
+const sbDel=async(c,id)=>{const{error}=await SBC.from("docs").delete().eq("col",c).eq("id",String(id));if(error)throw error};
+async function sbLoad(user){
+ const rows=[];
+ for(let f=0;;f+=1000){const{data,error}=await SBC.from("docs").select("col,id,data").range(f,f+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+ COLS.forEach(c=>S[c]=[]);
+ rows.forEach(r=>{if(r.col==="meta"){if(r.id==="app"){S.set=r.data.set||S.set;S.tugas=r.data.tugas||{};S.demo=!!r.data.demo}}else if(S[r.col])S[r.col].push(r.data)});
+ COLS.forEach(c=>{S[c].sort((a,b)=>String(a.id).localeCompare(String(b.id)));lastC[c]=new Map(S[c].map(x=>[x.id,JSON.stringify(x)]))});
+ lastApp=appDoc();
+ CL={db:{collection:c=>({doc:id=>({set:d=>sbPut(c,id,d),delete:()=>sbDel(c,id)})}),doc:p=>({set:d=>sbPut("meta",p.split("/")[1],d)})},user:null,uid:user.id,email:user.email,owner:true,edit:true,roles:{}};
+ S.role="kur";S.panitiaId="";S.blocked=false;
+}
+function sbLogin(){
+ return new Promise(res=>{
+  const o=document.createElement("div");o.className="ov";
+  o.innerHTML=`<form class="modal" style="max-width:380px"><h3>Log Masuk</h3><p class="hint" style="margin:-8px 0 14px">Sistem Pengurusan Kurikulum</p><div class="f"><label>E-mel</label><input type="email" name="e" required autocomplete="username"></div><div class="f"><label>Kata laluan</label><input type="password" name="p" required autocomplete="current-password"></div><div class="hint" id="le" style="color:var(--bad);min-height:16px"></div><div class="acts"><button class="btn pri">Log Masuk</button></div></form>`;
+  document.body.appendChild(o);
+  $("form",o).onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);$("#le").textContent="Memeriksa…";
+   const{data,error}=await SBC.auth.signInWithPassword({email:f.get("e"),password:f.get("p")});
+   if(error){$("#le").textContent="E-mel atau kata laluan salah.";return}
+   o.remove();res(data.user)}})}
 /* ---- helpers: csv, files, images, qr ---- */
 function csvParse(t){
  const rows=[];let r=[],c="",q=false;t=t.replace(/^﻿/,"");
@@ -948,7 +976,8 @@ function shell(){
  $("#role").innerHTML=opts.join("");$("#role").disabled=!free;
  if(free)$("#role").value=S.role==="kur"?"kur":S.panitiaId;
  $("#av").textContent=S.role==="kur"?"K":"P";
- $("#mode").innerHTML=CL?"🟢 <b>Dalam talian</b> — data dikongsi, log masuk akaun Claude":"🟡 <b>Setempat</b> — data dalam pelayar ini sahaja";
+ if(SBM&&CL)setTimeout(()=>{const l=$("#lo");if(l)l.onclick=async e=>{e.preventDefault();await SBC.auth.signOut();location.reload()}});
+ $("#mode").innerHTML=CL&&SBM?`🟢 <b>Dalam talian</b><br>${esc(CL.email||"")}<br><a href="#" id="lo">Log keluar</a>`:CL?"🟢 <b>Dalam talian</b> — data dikongsi, log masuk akaun Claude":"🟡 <b>Setempat</b> — data dalam pelayar ini sahaja";
  const d=new Date();$("#today").textContent=`${d.getDate()} ${MS[d.getMonth()]} ${d.getFullYear()}`;
  renderBell();
 }
@@ -995,7 +1024,7 @@ VIEWS.dashboard=el=>{
  const tiles=[["Jadual Waktu","Lihat jadual kelas","jadual","table","linear-gradient(135deg,#fb923c,#f59e0b)"],["Semak RPH",blm+" belum disemak","rph","edit","linear-gradient(135deg,#06b6d4,#3b82f6)"],["Analisis Akademik","GPS & pencapaian","analisis","chart","linear-gradient(135deg,#a78bfa,#7c3aed)"],[kur?"Evidens SKPM":"Bahan PdP",kur?evp+"% lengkap":"Nota & fail",kur?"evidens":"bahan",kur?"check":"clip","linear-gradient(135deg,#4ade80,#16a34a)"]];
  const pans=(kur?S.panitia:S.panitia.filter(p=>p.id===S.panitiaId)).slice(0,3),cg=["linear-gradient(135deg,#5b6ee1,#3b4fc4)","linear-gradient(135deg,#6a7be8,#e87aa0)","linear-gradient(135deg,#7a6fe0,#f08a8a)"];
  const upc=[...S.takwim].filter(x=>x.tarikh>=t).sort((a,b)=>a.tarikh.localeCompare(b.tarikh)).slice(0,4);
- const empty=kur&&!S.guru.length&&!S.panitia.length;
+ const empty=kur&&!SBM&&!S.guru.length&&!S.panitia.length;
  const CS=cerapStat(),RS=rphStat(),hd=(new Date().getDay()+6)%7,hi=hd>4?0:hd,jd=S.jadual.filter(x=>+x.hari===hi).sort((a,b)=>a.slot-b.slot).slice(0,6);
  el.innerHTML=`
  ${empty?`<div class="card" style="margin-bottom:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:linear-gradient(120deg,#eef2ff,#fff)"><div style="flex:1;min-width:240px"><b>Sistem masih kosong.</b><div class="hint">Isi sendiri melalui menu Guru &amp; Panitia, atau muatkan data contoh untuk cuba semua modul.</div></div><button class="btn pri" id="ld">Muat Data Contoh</button></div>`:""}
@@ -1115,7 +1144,7 @@ VIEWS.tetapan=el=>{
  $("#st").onclick=()=>{$$("[data-p]").forEach(t=>S.tugas[t.dataset.p]=t.value.split("\n").map(x=>x.trim()).filter(Boolean));save();toast("Tugas lalai disimpan ✓")};
  $("#ex").onclick=()=>saveFile(`sandaran-kurikulum-${todayISO()}.json`,JSON.stringify(S));
  $("#im").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.set||!d.guru)throw 0;S=d;normalize();save();shell();route();toast("Import berjaya ✓")}catch{toast("Fail tidak sah")}};
- $("#rs").onclick=()=>confirmDel("SEMUA data akan dipadam dan data contoh dimuat semula. Tidak boleh dibatalkan.",()=>{S=seed();normalize();save();shell();location.hash="#dashboard";route()});
+ $("#rs").onclick=()=>confirmDel("SEMUA data akan dipadam. Tidak boleh dibatalkan.",()=>{S=skeleton();normalize();save();shell();location.hash="#dashboard";route()});
  if($("#us")){
   const roleSel=id=>`<select data-ur="${id}" style="max-width:220px">${[`<option value="kur">SU Kurikulum</option>`].concat(S.panitia.map(p=>`<option value="${p.id}">SU Panitia – ${esc(p.nama)}</option>`)).join("")}</select>`;
   const nm=async ids=>{try{return await CL.user.profiles(ids)}catch{return{}}};
@@ -1136,6 +1165,17 @@ VIEWS.tetapan=el=>{
   $("#view").innerHTML='<div class="card empty" style="margin:40px auto;max-width:420px">Memuatkan data…</div>';
   const ok=await initCloud().catch(e=>{console.error(e);return false});
   if(!ok){CL=null;S=localLoad();normalize();try{DL=await claude.use("downloads")}catch{}}
+ }
+ if(SBM){
+  $("#view").innerHTML='<div class="card empty" style="margin:40px auto;max-width:420px">Memuatkan…</div>';
+  try{
+   await loadJS("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
+   SBC=supabase.createClient(SB_URL,SB_KEY);
+   const{data:{session}}=await SBC.auth.getSession();
+   const user=session?session.user:await sbLogin();
+   await sbLoad(user);
+   SBC.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")location.reload()});
+  }catch(e){console.error(e);$("#view").innerHTML='<div class="card empty" style="margin:40px auto;max-width:420px"><h3 style="justify-content:center">Tidak dapat bersambung</h3>Semak internet, kemudian muat semula halaman.</div>';return}
  }
  shell();route();
 })();
