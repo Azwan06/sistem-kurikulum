@@ -1156,7 +1156,7 @@ VIEWS.surat=el=>{
   const list=G.filter(g=>st.sel.has(g.id)),base=+$("#rs").value||1,jn=$("#jn").value;
   return(list.length?list:[{nama:"Nama Penerima",jawatan:"Jawatan Guru",peranan:st.jaw||"Ahli Panitia",panitiaId:S.role==="pan"?S.panitiaId:(S.panitia[0]||{}).id}]).map((g,i)=>{
    const per=jn==="tugasan"?(st.jaw||"Ahli Jawatankuasa Program"):(st.jaw||g.peranan),custom=$("#tg").value.split("\n").map(x=>x.trim()).filter(Boolean);
-   return{jenisSurat:jn,program:$("#pgm").value,tarikhProg:$("#tpg").value,nama:g.nama,jawHakiki:g.jawatan||"",jawatan:per,panitia:jn==="tugasan"||per==="Setiausaha Kurikulum"?"":pName(g.panitiaId),ruj:`${s.kod}/KUR/${s.tahun}/${String(base+i).padStart(3,"0")}`,tarikh:$("#td").value,mula:$("#tm").value,tamat:$("#tt").value,tugas:custom.length?custom:(S.tugas[per])||TUGAS[per]||[],tembusan:$("#tb").value.trim()}})};
+   return{jenisSurat:jn,program:$("#pgm").value,tarikhProg:$("#tpg").value,nama:g.nama,jawHakiki:g.jawatan||"",jawatan:per,panitia:jn==="tugasan"||per==="Setiausaha Kurikulum"?"":pName(g.panitiaId),ruj:s.rujSurat?`${s.rujSurat} ( ${base+i} )`:`${s.kod}/KUR/${s.tahun}/${String(base+i).padStart(3,"0")}`,tarikh:$("#td").value,mula:$("#tm").value,tamat:$("#tt").value,tugas:custom.length?custom:(S.tugas[per])||TUGAS[per]||[],tembusan:$("#tb").value.trim()}})};
  const draw=()=>{const L=build(),t=$("#jn").value==="tugasan";$("#fp").hidden=!t;$("#fl").hidden=t;$("#pvb").innerHTML=letterHTML(L[0]);$("#cnt").textContent=st.sel.size+" dipilih";$("#pc").textContent=st.sel.size>1?`+${st.sel.size-1} lagi`:""};
  el.oninput=el.onchange=e=>{if(e.target.matches("#cl input")){e.target.checked?st.sel.add(e.target.value):st.sel.delete(e.target.value)}if(e.target.id==="jw")st.jaw=e.target.value;draw()};
  $("#sa").onclick=()=>{$$("#cl input").forEach(c=>{c.checked=1;st.sel.add(c.value)});draw()};
@@ -1212,6 +1212,7 @@ VIEWS.sijil=el=>{
 VIEWS.tetapan=el=>{
  el.innerHTML=`<div class="grid g2">
  <div class="card"><h3><i></i>Umum</h3>
+  <div class="f"><label>Rujukan surat (fail rasmi sekolah)</label><input type="text" id="rj" value="${esc(S.set.rujSurat||"")}" placeholder="cth: JEA 0015/600-3/1/5"><div class="hint">Nombor surat dimasukkan dalam kurungan: <span class="code">${esc(S.set.rujSurat||"JEA 0015/600-3/1/5")} ( 1 )</span>. Kosongkan untuk guna format kod di bawah.</div></div>
   <div class="f"><label>Kod rujukan surat &amp; sijil</label><input type="text" id="kd" value="${esc(S.set.kod)}"><div class="hint">Contoh: <span class="code">${esc(S.set.kod)}/KUR/${esc(S.set.tahun)}/001</span></div></div>
   <div class="f"><label>URL sistem (untuk kod QR sijil)</label><input type="text" id="ur" value="${esc(S.set.url||"")}" placeholder="https://claude.ai/artifact/…"><div class="hint">Isi pautan artifact ini supaya QR membuka halaman Semak Sijil. Kosong = QR memuatkan teks butiran sijil.</div></div>
   <div class="f"><label>Tembusan lalai (satu baris satu)</label><textarea id="tb">${esc(S.set.tembusan)}</textarea></div>
@@ -1224,7 +1225,7 @@ VIEWS.tetapan=el=>{
  <div class="card" style="grid-column:1/-1"><h3><i></i>Tugas Lalai Mengikut Peranan (digunakan dalam surat lantikan)</h3>
   <div class="grid g2">${PERANAN.map(p=>`<div class="f"><label>${p}</label><textarea data-p="${p}" style="min-height:130px">${esc((S.tugas[p]||TUGAS[p]).join("\n"))}</textarea></div>`).join("")}</div>
   <button class="btn pri" id="st">Simpan Tugas</button></div></div>`;
- $("#sv").onclick=()=>{S.set.kod=$("#kd").value;S.set.url=$("#ur").value.trim();S.set.tembusan=$("#tb").value;S.set.komputer=$("#kp").checked;save();toast("Disimpan ✓")};
+ $("#sv").onclick=()=>{S.set.rujSurat=$("#rj").value.trim();S.set.kod=$("#kd").value;S.set.url=$("#ur").value.trim();S.set.tembusan=$("#tb").value;S.set.komputer=$("#kp").checked;save();toast("Disimpan ✓")};
  $("#st").onclick=()=>{$$("[data-p]").forEach(t=>S.tugas[t.dataset.p]=t.value.split("\n").map(x=>x.trim()).filter(Boolean));save();toast("Tugas lalai disimpan ✓")};
  $("#ex").onclick=()=>saveFile(`sandaran-kurikulum-${todayISO()}.json`,JSON.stringify(S));
  $("#im").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.set||!d.guru)throw 0;S=d;normalize();save();shell();route();toast("Import berjaya ✓")}catch{toast("Fail tidak sah")}};
