@@ -133,6 +133,13 @@ mark.hit{background:#fde047;color:#111;border-radius:4px;padding:0 3px;box-shado
 .letter .kh div{flex:1;text-align:center}
 .letter .kh h1{font-size:21px;letter-spacing:.5px;text-transform:uppercase;font-weight:700}
 .letter .kh p{font-size:12px;line-height:1.4}
+.letter .kh2{display:flex;gap:14px;align-items:flex-start;border:1px solid #cfcfcf;padding:6px 10px;font:13px/1.4 Arial,Helvetica,sans-serif;color:#555}
+.letter .kh2 img,.letter .kh2 .lg0{flex:none;width:84px;height:84px;object-fit:contain}
+.letter .kh2 .khl{flex:1}.letter .kh2 .kem{display:block;font-weight:700;letter-spacing:.3px}
+.letter .kh2 .khr{flex:none;min-width:190px;border-left:1px solid #ddd;padding-left:12px;font-size:12.5px;line-height:1.55;color:#444}
+.letter hr.kl{border:0;border-top:2px solid #111;margin:6px 0 12px}
+.letter table.rm{margin:0 0 14px auto;font:13px Arial,Helvetica,sans-serif;border:1px dotted #888;border-collapse:collapse}.letter table.rm td{padding:1px 6px}
+.letter .n3{margin:0 0 10px 62px}.letter .n3 div{display:flex;margin-bottom:2px}.letter .n3 em{flex:none;width:34px;font-style:normal}
 .letter .meta{display:flex;justify-content:space-between;margin-bottom:14px}
 .letter h2{font-size:14.5px;text-transform:uppercase;margin:14px 0 12px;line-height:1.45}
 .letter p{margin-bottom:10px;text-align:justify}
@@ -334,7 +341,7 @@ const KEY="sps-kurikulum-v1";
 const PERANAN=["Setiausaha Kurikulum","Ketua Panitia","Setiausaha Panitia","Bendahari Panitia","Ahli Panitia","Ahli Jawatankuasa Program"];
 const TUGAS={
  "Setiausaha Kurikulum":["Menyedia, mengemas kini dan menyelaras takwim serta pelan tindakan kurikulum sekolah.","Merekod, menganalisis dan melapor data pencapaian akademik murid.","Menyelaras mesyuarat Jawatankuasa Kurikulum dan menyediakan minit mesyuarat.","Memantau pelaksanaan RPT, RPH dan PdP di semua panitia mata pelajaran.","Menguruskan dokumen, fail dan laporan kurikulum sekolah."],
- "Ketua Panitia":["Mengetuai perancangan dan pelaksanaan program akademik panitia.","Memastikan RPT dan RPH disediakan serta dilaksanakan oleh semua ahli.","Memantau pencapaian murid dan merancang intervensi bagi mata pelajaran.","Mempengerusikan mesyuarat panitia sekurang-kurangnya sekali setiap penggal."],
+ "Ketua Panitia":["Surat Pekeliling Ikhtisas Bil 4/1986 : Pengurusan Panitia Mata Pelajaran","SPI Bil 3/1987 : Penyeliaan PdP di dalam bilik darjah","SPK Bil 5/2002 : Agihan PCG","Arahan Perkhidmatan Bab 4 : Pengurusan Fail","Arahan-arahan KPM dari semasa ke semasa"],
  "Setiausaha Panitia":["Menyedia agenda, minit mesyuarat dan laporan program panitia.","Merekod dan menyimpan dokumen serta fail panitia dengan teratur.","Mengumpul data markah dan pencapaian mata pelajaran untuk analisis.","Menyelaras surat-menyurat dan edaran berkaitan panitia."],
  "Bendahari Panitia":["Mengurus kewangan dan peruntukan panitia dengan teratur.","Menyedia laporan perbelanjaan dan menyimpan resit yang sah."],
  "Ahli Panitia":["Melaksanakan RPT dan RPH mata pelajaran mengikut kurikulum semasa.","Menghadiri mesyuarat serta menyokong program yang dirancang panitia.","Menyerahkan markah dan analisis ujian mengikut tarikh ditetapkan."],
@@ -550,8 +557,9 @@ VIEWS.profil=el=>{
  el.innerHTML=`<div class="card" style="max-width:900px"><h3><i></i>Maklumat Sekolah</h3><form id="pf">
  <div class="row"><div class="f"><label>Nama Sekolah</label><input type="text" name="sekolah" value="${esc(s.sekolah)}"></div><div class="f"><label>Kod Sekolah</label><input type="text" name="kod" value="${esc(s.kod)}"></div></div>
  <div class="row"><div class="f"><label>Jenis Sekolah</label><input type="text" name="jenis" value="${esc(s.jenis)}"></div><div class="f"><label>Tahun Akademik</label><input type="text" name="tahun" value="${esc(s.tahun)}"></div></div>
- <div class="f"><label>Alamat</label><textarea name="alamat" style="min-height:70px">${esc(s.alamat)}</textarea></div>
- <div class="row"><div class="f"><label>No. Telefon</label><input type="tel" name="tel" value="${esc(s.tel)}"></div><div class="f"><label>Emel</label><input type="email" name="emel" value="${esc(s.emel)}"></div></div>
+ <div class="f"><label>Alamat (satu baris satu: PPD, JPN, poskod, bandar)</label><textarea name="alamat" style="min-height:70px">${esc(s.alamat)}</textarea></div>
+ <div class="row"><div class="f"><label>No. Telefon</label><input type="tel" name="tel" value="${esc(s.tel)}"></div><div class="f"><label>No. Faks</label><input type="tel" name="faks" value="${esc(s.faks||"")}"></div></div>
+ <div class="row"><div class="f"><label>Emel</label><input type="email" name="emel" value="${esc(s.emel)}"></div><div></div></div>
  <div class="row"><div class="f"><label>Nama Guru Besar / Pengetua</label><input type="text" name="pengetua" value="${esc(s.pengetua)}"></div><div class="f"><label>Jawatan</label><input type="text" name="jawPengetua" value="${esc(s.jawPengetua)}"></div></div>
  <div class="row"><div class="f"><label>Nama Setiausaha Kurikulum (SU Kurikulum)</label><input type="text" name="sukur" value="${esc(s.sukur)}"></div><div class="f"><label>Jawatan</label><input type="text" name="jawSukur" value="${esc(s.jawSukur)}"></div></div>
  <div class="row"><div class="f"><label>Logo Sekolah (PNG/JPG)</label><input type="file" id="fl" accept="image/*">${s.logo?`<img src="${s.logo}" style="height:54px;margin-top:8px">`:""}</div>
@@ -577,25 +585,25 @@ VIEWS.program=el=>{
 /* ============ DOCUMENT BUILDERS ============ */
 function letterHTML(o){
  const s=S.set,tg=o.jenisSurat==="tugasan";
- const tugas=(o.tugas||[]).filter(Boolean);
+ const tugas=(o.tugas||[]).filter(Boolean),kp=!tg&&o.jawatan==="Ketua Panitia";
  const jaw=o.jawatan+(o.panitia?" "+o.panitia:"");
- const title=tg?`Tugasan sebagai ${jaw}<br>bagi ${esc(o.program||"…")}`:`Perlantikan sebagai ${esc(jaw)}<br>Tahun ${esc(s.tahun)}`;
- const p2=tg?`Sukacita dimaklumkan bahawa tuan/puan ditugaskan sebagai <b>${esc(jaw)}</b> bagi program <b>${esc(o.program||"…")}</b> yang akan diadakan pada <b>${fmtD(o.tarikhProg)}</b>.`:`Sukacita dimaklumkan bahawa tuan/puan telah dilantik sebagai <b>${esc(jaw)}</b> bagi tempoh <b>${fmtD(o.mula)}</b> hingga <b>${fmtD(o.tamat)}</b>.`;
+ const title=tg?`Tugasan sebagai ${jaw}<br>bagi ${esc(o.program||"…")}`:kp?`Pelantikan sebagai ${esc(jaw)} Tahun ${esc(s.tahun)}`:`Perlantikan sebagai ${esc(jaw)}<br>Tahun ${esc(s.tahun)}`;
+ const p2=tg?`Sukacita dimaklumkan bahawa tuan/puan ditugaskan sebagai <b>${esc(jaw)}</b> bagi program <b>${esc(o.program||"…")}</b> yang akan diadakan pada <b>${fmtD(o.tarikhProg)}</b>.`:kp?`Sukacita dimaklumkan bahawa tuan/puan dilantik sebagai <b>${esc(jaw)}</b> bagi tahun ${esc(s.tahun)} mulai <b>${fmtD(o.mula)}</b> hingga <b>${fmtD(o.tamat)}</b>.`:`Sukacita dimaklumkan bahawa tuan/puan telah dilantik sebagai <b>${esc(jaw)}</b> bagi tempoh <b>${fmtD(o.mula)}</b> hingga <b>${fmtD(o.tamat)}</b>.`;
  return`<div class="wrap"><div class="doc letter">
- <div class="kh">${s.logo?`<img src="${s.logo}" alt="">`:`<div class="lg0">LOGO</div>`}<div><h1>${esc(s.sekolah)}</h1><p>${esc(s.alamat)}<br>Tel: ${esc(s.tel)} &nbsp;|&nbsp; Emel: ${esc(s.emel)}</p></div></div>
- <div class="meta"><div>Ruj. Kami: ${esc(o.ruj)}</div><div>Tarikh: ${fmtD(o.tarikh)}</div></div>
+ <div class="kh2">${s.logo?`<img src="${s.logo}" alt="">`:`<div class="lg0">LOGO</div>`}<div class="khl"><b class="kem">KEMENTERIAN PENDIDIKAN MALAYSIA</b>${esc(s.sekolah)}<br>${esc(s.alamat).replace(/\n/g,"<br>")}</div><div class="khr">${s.tel?`Tel &nbsp;&nbsp;&nbsp;: ${esc(s.tel)}<br>`:""}${s.faks?`Faks &nbsp;: ${esc(s.faks)}<br>`:""}${s.emel?`Emel &nbsp;: ${esc(s.emel)}`:""}</div></div><hr class="kl">
+ <table class="rm"><tr><td>Ruj.Kami</td><td>:</td><td>${esc(o.ruj)}</td></tr><tr><td>Tarikh</td><td>:</td><td>${fmtD(o.tarikh)}</td></tr></table>
  <p style="text-align:left"><b>${esc(o.nama)}</b><br>${esc(o.jawHakiki)}<br>${esc(s.sekolah)}</p>
  <p style="margin-top:12px;text-align:left">Tuan/Puan,</p>
  <h2>${title}</h2>
  <p>Dengan segala hormatnya perkara di atas adalah dirujuk.</p>
  <p>2. &nbsp;${p2}</p>
- ${tugas.length?`<p>3. &nbsp;Antara tugas dan tanggungjawab tuan/puan adalah seperti berikut:</p><ol type="a">${tugas.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}
- <p>${tugas.length?"4":"3"}. &nbsp;Tuan/puan dipohon melaksanakan tugas yang diamanahkan dengan penuh dedikasi, amanah dan bertanggungjawab demi kecemerlangan kurikulum sekolah.</p>
+ ${tugas.length?(kp?`<p>3. &nbsp;Tuan/puan hendaklah menguruskan panitia di bawah tanggungjawab tuan/puan dengan melaksanakan semua arahan yang terkandung di dalam:</p><div class="n3">${tugas.map((t,i)=>`<div><em>3.${i+1}</em><span>${esc(t)}</span></div>`).join("")}</div>`:`<p>3. &nbsp;Antara tugas dan tanggungjawab tuan/puan adalah seperti berikut:</p><ol type="a">${tugas.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`):""}
+ <p>${tugas.length?"4":"3"}. &nbsp;${kp?"Semoga tuan/puan dapat menyempurnakan amanah yang dipertanggungjawabkan ini dengan penuh dedikasi.":"Tuan/puan dipohon melaksanakan tugas yang diamanahkan dengan penuh dedikasi, amanah dan bertanggungjawab demi kecemerlangan kurikulum sekolah."}</p>
  <p>Sekian, terima kasih.</p>
  <p style="margin-top:10px"><b>“BERKHIDMAT UNTUK NEGARA”</b></p>
  <p style="margin-bottom:0">Saya yang menjalankan amanah,</p>
  <div class="sig">${s.ttdPengetua?`<img src="${s.ttdPengetua}" alt="">`:`<div class="sigsp"></div>`}<b>(${esc(s.pengetua.toUpperCase())})</b><br>${esc(s.jawPengetua)}<br>${esc(s.sekolah)}</div>
- ${o.tembusan?`<div class="tem"><u>Tembusan:</u><br>${esc(o.tembusan).replace(/\n/g,"<br>")}</div>`:""}
+ ${o.tembusan?(kp?`<div class="tem" style="display:flex;gap:10px"><span>Sk :</span><span>${esc(o.tembusan).replace(/\n/g,"<br>")}</span></div>`:`<div class="tem"><u>Tembusan:</u><br>${esc(o.tembusan).replace(/\n/g,"<br>")}</div>`):""}
  ${s.komputer?`<div class="foot">Surat ini adalah cetakan komputer. Tandatangan tidak diperlukan jika tiada cop rasmi.</div>`:""}
  </div></div>`}
 function rphHTML(x,guru,sem){
