@@ -392,7 +392,7 @@ const VIEWS={};
 const ENV=typeof claude!=="undefined"&&!!claude.use;
 const COLS=["panitia","guru","program","rpt","rph","evid","murid","markah","jadual","bahan","takwim","pelan","cerap","sumbangan","log"];
 const skeleton=()=>{const s=seed();s.demo=false;s.panitiaId="";COLS.forEach(c=>s[c]=[]);s.tugas={};
- ["sekolah","alamat","tel","emel","kod","pengetua","sukur"].forEach(k=>s.set[k]="");s.set.jenis="";s.set.jawPengetua="Guru Besar";s.set.jawSukur="Guru Penolong Kanan Kurikulum";return s};
+ ["sekolah","alamat","tel","emel","kod","pengetua","sukur"].forEach(k=>s.set[k]="");s.set.jenis="";s.set.jawPengetua="Pengetua";s.set.jawSukur="Guru Penolong Kanan Kurikulum";return s};
 const localLoad=()=>{try{return JSON.parse(localStorage.getItem(KEY))||skeleton()}catch{return skeleton()}};
 function normalize(){if(S.evid===undefined&&!ENV)S.evid=seedEvid();COLS.forEach(c=>S[c]=S[c]||[]);S.tugas=S.tugas||{}}
 /* ---- Supabase (versi Vercel): login e-mel + data di awan. Kunci "publishable" memang untuk pelayar; keselamatan data oleh RLS. ---- */
@@ -459,6 +459,7 @@ async function sbLoad(user){
  COLS.forEach(c=>S[c]=[]);
  rows.forEach(r=>{if(r.col==="meta"){if(r.id==="app"){S.set=r.data.set||S.set;S.tugas=r.data.tugas||{};S.demo=!!r.data.demo}}else if(S[r.col])S[r.col].push(r.data)});
  COLS.forEach(c=>{S[c].sort((a,b)=>String(a.id).localeCompare(String(b.id)));lastC[c]=new Map(S[c].map(x=>[x.id,JSON.stringify(x)]))});
+ if(S.set.jawPengetua==="Guru Besar")S.set.jawPengetua="Pengetua"; // sekolah menengah sahaja
  lastApp=appDoc();
  CL={db:{collection:c=>({doc:id=>({set:d=>sbPut(c,id,d),delete:()=>sbDel(c,id)})}),doc:p=>({set:d=>sbPut("meta",p.split("/")[1],d)})},user:null,uid:user.id,email:user.email,owner:true,edit:true,roles:{}};
  S.role="kur";S.panitiaId="";S.blocked=false;
@@ -561,10 +562,10 @@ VIEWS.profil=el=>{
  <div class="f"><label>Alamat (satu baris satu: PPD, JPN, poskod, bandar)</label><textarea name="alamat" style="min-height:70px">${esc(s.alamat)}</textarea></div>
  <div class="row"><div class="f"><label>No. Telefon</label><input type="tel" name="tel" value="${esc(s.tel)}"></div><div class="f"><label>No. Faks</label><input type="tel" name="faks" value="${esc(s.faks||"")}"></div></div>
  <div class="row"><div class="f"><label>Emel</label><input type="email" name="emel" value="${esc(s.emel)}"></div><div></div></div>
- <div class="row"><div class="f"><label>Nama Guru Besar / Pengetua</label><input type="text" name="pengetua" value="${esc(s.pengetua)}"></div><div class="f"><label>Jawatan</label><input type="text" name="jawPengetua" value="${esc(s.jawPengetua)}"></div></div>
+ <div class="row"><div class="f"><label>Nama Pengetua</label><input type="text" name="pengetua" value="${esc(s.pengetua)}"></div><div class="f"><label>Jawatan</label><input type="text" name="jawPengetua" value="${esc(s.jawPengetua)}"></div></div>
  <div class="row"><div class="f"><label>Nama Setiausaha Kurikulum (SU Kurikulum)</label><input type="text" name="sukur" value="${esc(s.sukur)}"></div><div class="f"><label>Jawatan</label><input type="text" name="jawSukur" value="${esc(s.jawSukur)}"></div></div>
  <div class="row"><div class="f"><label>Logo Sekolah (PNG/JPG)</label><input type="file" id="fl" accept="image/*">${s.logo?`<img src="${s.logo}" style="height:54px;margin-top:8px">`:""}</div>
- <div class="f"><label>Tandatangan Guru Besar (PNG lutsinar)</label><input type="file" id="ft" accept="image/*">${s.ttdPengetua?`<img src="${s.ttdPengetua}" style="height:44px;margin-top:8px">`:""}</div></div>
+ <div class="f"><label>Tandatangan Pengetua (PNG lutsinar)</label><input type="file" id="ft" accept="image/*">${s.ttdPengetua?`<img src="${s.ttdPengetua}" style="height:44px;margin-top:8px">`:""}</div></div>
  <div class="f"><label>Logo kepala surat lantikan (pilihan: Jata Negara / KPM, PNG)</label><input type="file" id="fj" accept="image/*"><img src="${s.logoSurat||KPM_LOGO}" style="height:54px;margin-top:8px"><div class="hint">Kosong = Jata Negara lalai. Muat naik gambar lebih tajam untuk cetakan lebih jelas.</div></div>
  <div class="f"><label>Tandatangan SU Kurikulum (PNG lutsinar)</label><input type="file" id="fk" accept="image/*">${s.ttdSukur?`<img src="${s.ttdSukur}" style="height:44px;margin-top:8px">`:""}</div>
  <button class="btn pri">Simpan Profil</button></form></div>`;
@@ -590,7 +591,7 @@ function letterHTML(o){
  const s=S.set,tg=o.jenisSurat==="tugasan";
  const tugas=(o.tugas||[]).filter(Boolean),kp=!tg&&o.jawatan==="Ketua Panitia";
  const jaw=o.jawatan+(o.panitia?" "+o.panitia:"");
- const title=tg?`Tugasan sebagai ${jaw}<br>bagi ${esc(o.program||"…")}`:kp?`Pelantikan sebagai ${esc(jaw)} Tahun ${esc(o.tahunSurat||s.tahunSurat||s.tahun)}`:`Perlantikan sebagai ${esc(jaw)}<br>Tahun ${esc(o.tahunSurat||s.tahunSurat||s.tahun)}`;
+ const title=tg?`Tugasan sebagai ${jaw}<br>bagi ${esc(o.program||"…")}`:`Pelantikan sebagai ${esc(jaw)} Tahun ${esc(o.tahunSurat||s.tahunSurat||s.tahun)}`;
  const p2=tg?`Sukacita dimaklumkan bahawa tuan/puan ditugaskan sebagai <b>${esc(jaw)}</b> bagi program <b>${esc(o.program||"…")}</b> yang akan diadakan pada <b>${fmtD(o.tarikhProg)}</b>.`:kp?`Sukacita dimaklumkan bahawa tuan/puan dilantik sebagai <b>${esc(jaw)}</b> bagi tahun ${esc(o.tahunSurat||s.tahunSurat||s.tahun)} mulai <b>${fmtD(o.mula)}</b> hingga <b>${fmtD(o.tamat)}</b>.`:`Sukacita dimaklumkan bahawa tuan/puan telah dilantik sebagai <b>${esc(jaw)}</b> bagi tempoh <b>${fmtD(o.mula)}</b> hingga <b>${fmtD(o.tamat)}</b>.`;
  return`<div class="wrap"><div class="doc letter">
  <div class="kh2"><img src="${s.logoSurat||KPM_LOGO}" alt=""><div class="khl"><b class="kem">KEMENTERIAN PENDIDIKAN MALAYSIA</b>${esc(s.sekolah)}<br>${esc(s.alamat).replace(/\n/g,"<br>")}</div><div class="khr">${s.tel?`Tel &nbsp;&nbsp;&nbsp;: ${esc(s.tel)}<br>`:""}${s.faks?`Faks &nbsp;: ${esc(s.faks)}<br>`:""}${s.emel?`Emel &nbsp;: ${esc(s.emel)}`:""}</div></div><hr class="kl">
@@ -1155,13 +1156,13 @@ VIEWS.surat=el=>{
  <div class="f"><label>Tembusan</label><textarea id="tb" style="min-height:64px">${esc(s.tembusan||"")}</textarea></div>
  <button class="btn gold" id="pr">${ic("print")}Cetak / Simpan PDF</button>
  <div class="hint">Dalam dialog cetak, pilih <b>Save as PDF</b> untuk simpan satu fail PDF bagi semua surat.</div></div>
- <div class="pv"><div class="hd"><span>PRATONTON (surat pertama)</span><span id="pc"></span></div><div class="pvbox" id="pvb"></div></div></div>`;
+ <div class="pv"><div class="hd"><span>PRATONTON (semua surat)</span><span id="pc"></span></div><div class="pvbox" id="pvb"></div></div></div>`;
  const build=()=>{
   const list=G.filter(g=>st.sel.has(g.id)),base=+$("#rs").value||1,jn=$("#jn").value;
   return(list.length?list:[{nama:"Nama Penerima",jawatan:"Jawatan Guru",peranan:st.jaw||"Ahli Panitia",panitiaId:S.role==="pan"?S.panitiaId:(S.panitia[0]||{}).id}]).map((g,i)=>{
    const per=jn==="tugasan"?(st.jaw||"Ahli Jawatankuasa Program"):(st.jaw||g.peranan),custom=$("#tg").value.split("\n").map(x=>x.trim()).filter(Boolean);
    return{jenisSurat:jn,program:$("#pgm").value,tarikhProg:$("#tpg").value,nama:g.nama,jawHakiki:g.jawatan||"",jawatan:per,panitia:jn==="tugasan"||per==="Setiausaha Kurikulum"?"":pName(g.panitiaId),ruj:s.rujSurat?`${s.rujSurat} ( ${base+i} )`:`${s.kod}/KUR/${s.tahun}/${String(base+i).padStart(3,"0")}`,tahunSurat:$("#ty").value.trim(),tarikh:$("#td").value,mula:$("#tm").value,tamat:$("#tt").value,tugas:custom.length?custom:(S.tugas[per])||TUGAS[per]||[],tembusan:$("#tb").value.trim()}})};
- const draw=()=>{const L=build(),t=$("#jn").value==="tugasan";$("#fp").hidden=!t;$("#fl").hidden=t;$("#pvb").innerHTML=letterHTML(L[0]);$("#cnt").textContent=st.sel.size+" dipilih";$("#pc").textContent=st.sel.size>1?`+${st.sel.size-1} lagi`:""};
+ const draw=()=>{const L=build(),t=$("#jn").value==="tugasan";$("#fp").hidden=!t;$("#fl").hidden=t;$("#pvb").innerHTML=L.map(letterHTML).join("");$("#cnt").textContent=st.sel.size+" dipilih";$("#pc").textContent=st.sel.size>1?st.sel.size+" surat":""};
  el.oninput=el.onchange=e=>{if(e.target.matches("#cl input")){e.target.checked?st.sel.add(e.target.value):st.sel.delete(e.target.value)}if(e.target.id==="jw")st.jaw=e.target.value;if(e.target.id==="ty"){const y=e.target.value.match(/\d{4}/g)||[];if(y[0]){$("#tm").value=y[0]+"-01-01";$("#tt").value=(y[1]||y[0])+"-12-31"}}draw()};
  $("#sa").onclick=()=>{$$("#cl input").forEach(c=>{c.checked=1;st.sel.add(c.value)});draw()};
  $("#sn").onclick=()=>{$$("#cl input").forEach(c=>c.checked=0);st.sel.clear();draw()};
