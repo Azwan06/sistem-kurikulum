@@ -48,7 +48,7 @@ select.role{border:0;background:transparent;font-weight:700;font-size:13px;curso
 .card h3 i{width:8px;height:20px;border-radius:4px;background:linear-gradient(var(--gold),#ff9d00);display:inline-block}
 .grid{display:grid;gap:18px}
 .g6{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
 .btn{text-decoration:none;border:0;border-radius:12px;padding:11px 18px;font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.2s;background:#fff;color:var(--navy2);box-shadow:inset 0 0 0 1.5px var(--line)}
 .btn:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1.5px var(--blue)}
 .btn.pri{background:linear-gradient(135deg,var(--blue),var(--navy2));color:#fff;box-shadow:0 10px 22px -8px rgba(37,99,235,.7)}
@@ -64,7 +64,8 @@ input[type=text],input[type=date],input[type=number],input[type=email],input[typ
 input:focus,select:focus,textarea:focus{border-color:var(--blue);background:#fff;outline:0;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
 textarea{resize:vertical;min-height:90px;line-height:1.5}
 .f{margin-bottom:14px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.f{min-width:0}input[type=file]{max-width:100%}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mute);padding:10px 12px;border-bottom:2px solid var(--line)}
 .tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -190,6 +191,8 @@ mark.hit{background:#fde047;color:#111;border-radius:4px;padding:0 3px;box-shado
  aside{position:fixed;left:0;transform:translateX(-100%)}aside.open{transform:none;box-shadow:0 0 0 100vmax rgba(8,26,82,.5)}
  .burger{display:block}main{padding:0 16px 50px}.gen{grid-template-columns:1fr}.pv{position:static;max-height:none}.hero h2{font-size:23px}.hero{padding:26px 22px}.row{grid-template-columns:1fr}
  .pvbox .wrap,.pvbox .wrap:has(.cert){zoom:.3}.pill .hide-s{display:none}
+ .grid.g2{grid-template-columns:minmax(0,1fr)!important}.act{flex-wrap:wrap}.act>div[style*="min-width:130px"]{min-width:0!important;flex-basis:100%}
+ .card{min-width:0}.toolbar>.btn,.toolbar>select{flex:1 1 auto}
 }
 @media print{
  body{background:#fff;display:block}body:before{display:none}
@@ -271,7 +274,7 @@ nav a.on{background:linear-gradient(90deg,#5b45e0,#7c6cf0);color:#fff;box-shadow
  .top{background:linear-gradient(135deg,#6a3de8,#3b6df0);border-radius:0 0 28px 28px;margin:0 -16px 16px;padding:18px 16px 22px;color:#fff;position:static;flex-wrap:wrap}
  .top .sub{color:rgba(255,255,255,.8)}.top h1{color:#fff}
  .burger{background:rgba(255,255,255,.2);color:#fff;box-shadow:none}
- .gsw{order:9;flex-basis:100%}.gsw input{width:100%;box-shadow:none}
+ .gsw{order:9;flex-basis:100%}.gsw input{width:100%;box-shadow:none;padding:12px 14px;font-size:15px}
  .pill{background:rgba(255,255,255,.18);box-shadow:none;color:#fff}.pill small{color:rgba(255,255,255,.75)}select.role{color:#fff}select.role option{color:#111}
  .welcome{padding:22px}.welcome h2{font-size:21px}
  #bnav{display:flex;flex-direction:row;width:auto;height:auto;top:auto;position:fixed;left:12px;right:12px;bottom:12px;background:#fff;border-radius:22px;box-shadow:0 18px 40px -10px rgba(30,27,75,.45);padding:8px;justify-content:space-around;z-index:40}
@@ -1142,7 +1145,7 @@ VIEWS.dashboard=el=>{
   <div class="tgrid">${tiles.map(([a,b,id,i,bg])=>`<a class="tile" href="#${id}" style="background:${bg}"><small>${b}</small><b>${a}</b><span class="ti">${ic(i)}</span></a>`).join("")}</div>
   <div class="grid" style="margin-bottom:22px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">
    <div class="card"><h3><i></i>Status Pelaksanaan RPH</h3><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div class="donut" style="background:conic-gradient(#4f46e5 0 ${RS.pa}%,#f59e0b ${RS.pa}% ${RS.pa+RS.pb}%,#e5e7eb ${RS.pa+RS.pb}% 100%)"><div>${p1(RS.pa)}%<small>Disemak</small></div></div><div class="leg"><span><i style="background:#4f46e5"></i>Lengkap &amp; disemak · ${p1(RS.pa)}%</span><span><i style="background:#f59e0b"></i>Lengkap, belum disemak · ${p1(RS.pb)}%</span><span><i style="background:#e5e7eb"></i>Tidak lengkap · ${p1(RS.pc)}%</span></div></div></div>
-   <div class="card"><div class="sh" style="margin:0 0 12px"><h3>Pencerapan PdP</h3><a href="#cerapan">Lihat ›</a></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">${[["Dirancang",CS.rancang],["Dilaksanakan",CS.laksana],["Pematuhan",p1(CS.pct)+"%"]].map(([l,v])=>`<div style="background:#f4f5ff;border-radius:14px;padding:14px 6px"><b style="font-size:24px">${v}</b><div class="hint" style="margin:2px 0 0">${l}</div></div>`).join("")}</div></div>
+   <div class="card"><div class="sh" style="margin:0 0 12px"><h3>Pencerapan PdP</h3><a href="#cerapan">Lihat ›</a></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center">${[["Dirancang",CS.rancang],["Dilaksanakan",CS.laksana],["Pematuhan",p1(CS.pct)+"%"]].map(([l,v])=>`<div style="background:#f4f5ff;border-radius:14px;padding:12px 4px;min-width:0"><b style="font-size:clamp(17px,5vw,22px);display:block">${v}</b><div class="hint" style="margin:2px 0 0">${l}</div></div>`).join("")}</div></div>
    <div class="card"><div class="sh" style="margin:0 0 10px"><h3>Jadual Waktu · ${HARI[hi]}</h3><a href="#jadual">Lihat ›</a></div>${jd.map(x=>`<div class="act"><span class="tag t-blue">${SLOT[x.slot]||""}</span><span style="flex:1"><b>${esc(x.kelas)}</b> · ${esc(pName(x.panitiaId))}<br><small style="color:var(--mute)">${esc(gname(x.guruId))}</small></span></div>`).join("")||'<div class="empty" style="padding:14px">Tiada jadual.</div>'}</div>
    <div class="card"><div class="sh" style="margin:0 0 10px"><h3>Takwim Akan Datang</h3><a href="#perancangan">Lihat ›</a></div>${upc.map(x=>`<div class="act"><span class="tag t-gold">${fmtD(x.tarikh).replace(/ \d{4}$/,"")}</span><span style="flex:1"><b>${esc(x.tajuk)}</b></span></div>`).join("")||'<div class="empty" style="padding:14px">Tiada takwim.</div>'}</div>
   </div>
@@ -1246,7 +1249,7 @@ VIEWS.tetapan=el=>{
  ${CL&&CL.user&&(CL.owner||CL.edit)?`<div class="card" style="grid-column:1/-1"><h3><i></i>Akses Pengguna (log masuk)</h3><p class="hint" style="margin:0 0 12px">Guru log masuk dengan akaun Claude masing-masing. Kongsi halaman ini kepada mereka (peranan Contributor ke atas) di claude.ai, kemudian beri peranan di sini. Tanpa peranan, pengguna hanya nampak skrin “Menunggu akses”.</p>
   <div class="toolbar"><input type="text" id="uq" placeholder="Cari nama / emel pengguna…"><button class="btn" id="us">Cari</button></div><div id="ur2"></div><h3 style="margin-top:18px"><i></i>Pengguna Berakses</h3><div id="ul"></div></div>`:""}
  <div class="card" style="grid-column:1/-1"><h3><i></i>Tugas Lalai Mengikut Peranan (digunakan dalam surat lantikan)</h3>
-  <div class="grid g2">${PERANAN.map(p=>`<div class="f"><label>${p}</label><textarea data-p="${p}" style="min-height:130px">${esc((S.tugas[p]||TUGAS[p]).join("\n"))}</textarea></div>`).join("")}</div>
+  <div class="grid g2">${PERANAN.map(p=>`<div class="f"><label>${p}</label><textarea data-p="${p}" style="min-height:130px">${esc((S.tugas[p]||TUGAS[p]||[]).join("\n"))}</textarea></div>`).join("")}</div>
   <button class="btn pri" id="st">Simpan Tugas</button></div></div>`;
  $("#sv").onclick=()=>{S.set.rujSurat=$("#rj").value.trim();S.set.kod=$("#kd").value;S.set.url=$("#ur").value.trim();S.set.tembusan=$("#tb").value;S.set.komputer=$("#kp").checked;save();toast("Disimpan ✓")};
  $("#st").onclick=()=>{$$("[data-p]").forEach(t=>S.tugas[t.dataset.p]=t.value.split("\n").map(x=>x.trim()).filter(Boolean));save();toast("Tugas lalai disimpan ✓")};
