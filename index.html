@@ -557,6 +557,7 @@ VIEWS.profil=el=>{
  el.innerHTML=`<div class="card" style="max-width:900px"><h3><i></i>Maklumat Sekolah</h3><form id="pf">
  <div class="row"><div class="f"><label>Nama Sekolah</label><input type="text" name="sekolah" value="${esc(s.sekolah)}"></div><div class="f"><label>Kod Sekolah</label><input type="text" name="kod" value="${esc(s.kod)}"></div></div>
  <div class="row"><div class="f"><label>Jenis Sekolah</label><input type="text" name="jenis" value="${esc(s.jenis)}"></div><div class="f"><label>Tahun Akademik</label><input type="text" name="tahun" value="${esc(s.tahun)}"></div></div>
+ <div class="f"><label>Tahun dalam surat lantikan (pilihan)</label><input type="text" name="tahunSurat" value="${esc(s.tahunSurat||"")}" placeholder="cth: 2026/2027"><div class="hint">Kosong = guna Tahun Akademik. Tahun Akademik kekal satu tahun (cth 2026) untuk halaman lain.</div></div>
  <div class="f"><label>Alamat (satu baris satu: PPD, JPN, poskod, bandar)</label><textarea name="alamat" style="min-height:70px">${esc(s.alamat)}</textarea></div>
  <div class="row"><div class="f"><label>No. Telefon</label><input type="tel" name="tel" value="${esc(s.tel)}"></div><div class="f"><label>No. Faks</label><input type="tel" name="faks" value="${esc(s.faks||"")}"></div></div>
  <div class="row"><div class="f"><label>Emel</label><input type="email" name="emel" value="${esc(s.emel)}"></div><div></div></div>
@@ -587,8 +588,8 @@ function letterHTML(o){
  const s=S.set,tg=o.jenisSurat==="tugasan";
  const tugas=(o.tugas||[]).filter(Boolean),kp=!tg&&o.jawatan==="Ketua Panitia";
  const jaw=o.jawatan+(o.panitia?" "+o.panitia:"");
- const title=tg?`Tugasan sebagai ${jaw}<br>bagi ${esc(o.program||"…")}`:kp?`Pelantikan sebagai ${esc(jaw)} Tahun ${esc(s.tahun)}`:`Perlantikan sebagai ${esc(jaw)}<br>Tahun ${esc(s.tahun)}`;
- const p2=tg?`Sukacita dimaklumkan bahawa tuan/puan ditugaskan sebagai <b>${esc(jaw)}</b> bagi program <b>${esc(o.program||"…")}</b> yang akan diadakan pada <b>${fmtD(o.tarikhProg)}</b>.`:kp?`Sukacita dimaklumkan bahawa tuan/puan dilantik sebagai <b>${esc(jaw)}</b> bagi tahun ${esc(s.tahun)} mulai <b>${fmtD(o.mula)}</b> hingga <b>${fmtD(o.tamat)}</b>.`:`Sukacita dimaklumkan bahawa tuan/puan telah dilantik sebagai <b>${esc(jaw)}</b> bagi tempoh <b>${fmtD(o.mula)}</b> hingga <b>${fmtD(o.tamat)}</b>.`;
+ const title=tg?`Tugasan sebagai ${jaw}<br>bagi ${esc(o.program||"…")}`:kp?`Pelantikan sebagai ${esc(jaw)} Tahun ${esc(s.tahunSurat||s.tahun)}`:`Perlantikan sebagai ${esc(jaw)}<br>Tahun ${esc(s.tahunSurat||s.tahun)}`;
+ const p2=tg?`Sukacita dimaklumkan bahawa tuan/puan ditugaskan sebagai <b>${esc(jaw)}</b> bagi program <b>${esc(o.program||"…")}</b> yang akan diadakan pada <b>${fmtD(o.tarikhProg)}</b>.`:kp?`Sukacita dimaklumkan bahawa tuan/puan dilantik sebagai <b>${esc(jaw)}</b> bagi tahun ${esc(s.tahunSurat||s.tahun)} mulai <b>${fmtD(o.mula)}</b> hingga <b>${fmtD(o.tamat)}</b>.`:`Sukacita dimaklumkan bahawa tuan/puan telah dilantik sebagai <b>${esc(jaw)}</b> bagi tempoh <b>${fmtD(o.mula)}</b> hingga <b>${fmtD(o.tamat)}</b>.`;
  return`<div class="wrap"><div class="doc letter">
  <div class="kh2">${s.logo?`<img src="${s.logo}" alt="">`:`<div class="lg0">LOGO</div>`}<div class="khl"><b class="kem">KEMENTERIAN PENDIDIKAN MALAYSIA</b>${esc(s.sekolah)}<br>${esc(s.alamat).replace(/\n/g,"<br>")}</div><div class="khr">${s.tel?`Tel &nbsp;&nbsp;&nbsp;: ${esc(s.tel)}<br>`:""}${s.faks?`Faks &nbsp;: ${esc(s.faks)}<br>`:""}${s.emel?`Emel &nbsp;: ${esc(s.emel)}`:""}</div></div><hr class="kl">
  <table class="rm"><tr><td>Ruj.Kami</td><td>:</td><td>${esc(o.ruj)}</td></tr><tr><td>Tarikh</td><td>:</td><td>${fmtD(o.tarikh)}</td></tr></table>
