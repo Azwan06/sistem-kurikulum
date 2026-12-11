@@ -530,7 +530,13 @@ function qrData(t){
 const hy=s=>String(s).replace(/[^A-Za-z0-9]+/g,"-");
 
 const pName=id=>(S.panitia.find(p=>p.id===id)||{}).nama||"";
-const myGuru=()=>S.role==="kur"?S.guru:S.guru.filter(g=>g.panitiaId===S.panitiaId);
+const mem=g=>Array.isArray(g.ahli)?g.ahli:[{p:g.panitiaId||"",r:g.peranan||"Ahli Panitia"}];
+const inP=(g,pid)=>mem(g).some(m=>m.p===pid);
+const rolDi=(g,pid)=>(mem(g).find(m=>m.p===pid)||{}).r||"";
+const ahliDi=pid=>S.guru.filter(g=>inP(g,pid));
+const jawG=g=>mem(g).map(m=>m.r+(m.p?" "+pName(m.p):"")).join(", ");
+const tagR=r=>r.startsWith("Setiausaha")?"t-gold":r==="Ketua Panitia"?"t-blue":"t-ok";
+const myGuru=()=>S.role==="kur"?S.guru:S.guru.filter(g=>inP(g,S.panitiaId));
 const merge=(t,o)=>String(t).replace(/\{\{(\w+)\}\}/g,(_,k)=>o[k]??"");
 
 /* ============ modal ============ */
@@ -712,25 +718,36 @@ function importMurid(rows){
 VIEWS.guru=el=>{
  const kur=S.role==="kur";const G=myGuru();let q="";
  const draw=()=>{
-  const L=G.filter(g=>(g.nama+g.peranan+pName(g.panitiaId)).toLowerCase().includes(q));
-  $("#gt").innerHTML=L.length?L.map(g=>`<tr><td><b>${esc(g.nama)}</b><br><small style="color:var(--mute)">${esc(g.jawatan)}</small></td><td>${esc(pName(g.panitiaId)||"—")}</td><td><span class="tag ${g.peranan.startsWith("Setiausaha")?"t-gold":g.peranan==="Ketua Panitia"?"t-blue":"t-ok"}">${esc(g.peranan)}</span></td><td style="white-space:nowrap"><button class="ico" data-e="${g.id}" aria-label="Ubah">${ic("edit")}</button> <button class="ico bad" data-d="${g.id}" aria-label="Padam">${ic("trash")}</button></td></tr>`).join(""):`<tr><td colspan="4" class="empty">Tiada guru. Tekan “Tambah Guru”.</td></tr>`;
+  const L=G.filter(g=>(g.nama+jawG(g)).toLowerCase().includes(q));
+  $("#gt").innerHTML=L.length?L.map(g=>`<tr><td><b>${esc(g.nama)}</b><br><small style="color:var(--mute)">${esc(g.jawatan)}</small></td><td>${mem(g).map(m=>`<div style="margin:2px 0"><span class="tag ${tagR(m.r)}">${esc(m.r)}</span> ${esc(pName(m.p)||"—")}</div>`).join("")}</td><td style="white-space:nowrap"><button class="ico" data-e="${g.id}" aria-label="Ubah">${ic("edit")}</button> <button class="ico bad" data-d="${g.id}" aria-label="Padam">${ic("trash")}</button></td></tr>`).join(""):`<tr><td colspan="3" class="empty">Tiada guru. Tekan “Tambah Guru”.</td></tr>`;
   $$("[data-e]",el).forEach(b=>b.onclick=()=>form(S.guru.find(g=>g.id===b.dataset.e)));
   $$("[data-d]",el).forEach(b=>b.onclick=()=>confirmDel("Padam guru ini?",()=>{S.guru=S.guru.filter(g=>g.id!==b.dataset.d);save();route(true)}));
  };
- const form=g=>{g=g||{peranan:"Ahli Panitia",panitiaId:kur?"":S.panitiaId};
-  modal(g.id?"Ubah Guru":"Tambah Guru",[{k:"nama",l:"Nama Penuh",r:1},{k:"jawatan",l:"Jawatan Hakiki (cth: Guru Cemerlang)"},{k:"panitiaId",l:"Panitia",t:"select",o:[["","— Tiada (Pentadbiran) —"]].concat(S.panitia.filter(p=>kur||p.id===S.panitiaId).map(p=>[p.id,p.nama]))},{k:"peranan",l:"Peranan / Jawatan Dilantik",t:"select",o:kur?PERANAN:PERANAN.filter(x=>x!=="Setiausaha Kurikulum")}],g,d=>{if(g.id)Object.assign(g,d);else S.guru.push({id:uid(),...d});save();route(true)})};
+ const form=g=>{g=g||{};
+  const all=(g.id?mem(g):[{p:kur?"":S.panitiaId,r:"Ahli Panitia"}]).map(m=>({...m})),keep=kur?[]:all.filter(m=>m.p!==S.panitiaId),vis=kur?all:all.filter(m=>m.p===S.panitiaId);
+  const popt=[["","— Tiada (Pentadbiran) —"]].concat(S.panitia.filter(p=>kur||p.id===S.panitiaId).map(p=>[p.id,p.nama])),ropt=kur?PERANAN:PERANAN.filter(x=>x!=="Setiausaha Kurikulum");
+  const opts=(L,v)=>L.map(q=>{const[a,b]=Array.isArray(q)?q:[q,q];return`<option value="${esc(a)}" ${a===v?"selected":""}>${esc(b)}</option>`}).join("");
+  const draw2=o=>{$("#ml",o).innerHTML=vis.map((m,i)=>`<div style="display:flex;gap:8px;margin-bottom:8px"><select data-i="${i}" data-f="p" style="flex:1" aria-label="Panitia">${opts(popt,m.p)}</select><select data-i="${i}" data-f="r" style="flex:1" aria-label="Peranan">${opts(ropt,m.r)}</select><button type="button" class="ico bad" data-x="${i}" aria-label="Buang">✕</button></div>`).join("");
+   $$("[data-x]",o).forEach(b=>b.onclick=()=>{vis.splice(+b.dataset.x,1);draw2(o)})};
+  modal(g.id?"Ubah Guru":"Tambah Guru",[{k:"nama",l:"Nama Penuh",r:1},{k:"jawatan",l:"Jawatan Hakiki (cth: Guru Cemerlang)"}],g,d=>{
+   const seen=new Set();let ms=keep.concat(vis).filter(m=>{const k=m.p+"|"+m.r;return seen.has(k)?false:(seen.add(k),true)});if(!ms.length)ms=[{p:"",r:"Ahli Panitia"}];
+   d.ahli=ms;d.panitiaId=ms[0].p;d.peranan=ms[0].r; // medan lama disegerak dengan keahlian pertama
+   if(g.id)Object.assign(g,d);else S.guru.push({id:uid(),...d});save();route(true)},
+   '<div class="f"><label>Panitia &amp; peranan (boleh lebih daripada satu)</label><div id="ml"></div><button type="button" class="btn sm" id="mt">+ Tambah panitia</button></div>',
+   o=>{draw2(o);$("#ml",o).onchange=e=>{const t=e.target;if(t.dataset.f)vis[+t.dataset.i][t.dataset.f]=t.value};
+    $("#mt",o).onclick=()=>{const f=S.panitia.filter(p=>kur||p.id===S.panitiaId).find(p=>!vis.some(m=>m.p===p.id));vis.push({p:f?f.id:"",r:"Ahli Panitia"});draw2(o)}})};
  el.innerHTML=`<div class="grid g2" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
  <div class="card"><div class="toolbar"><input type="text" id="gq" placeholder="Cari nama / peranan…" aria-label="Cari"><div class="sp"></div><button class="btn sm" id="gi">⬆ Import CSV</button><button class="btn sm" id="gt0">⬇ Templat</button><button class="btn pri" id="ga">${ic("plus")}Tambah Guru</button></div>
- <div class="scroll"><table class="tbl"><thead><tr><th>Guru</th><th>Panitia</th><th>Peranan</th><th></th></tr></thead><tbody id="gt"></tbody></table></div></div>
+ <div class="scroll"><table class="tbl"><thead><tr><th>Guru</th><th>Panitia &amp; Peranan</th><th></th></tr></thead><tbody id="gt"></tbody></table></div></div>
  <div class="card"><h3><i></i>Panitia ${kur?`<button class="btn sm" id="pa" style="margin-left:auto">${ic("plus")}Panitia</button>`:""}</h3>
-  ${(kur?S.panitia:S.panitia.filter(p=>p.id===S.panitiaId)).map(p=>{const m=S.guru.filter(g=>g.panitiaId===p.id);const su=m.find(g=>g.peranan==="Setiausaha Panitia");return`<div class="act"><div style="flex:1"><b>${esc(p.nama)}</b><br><small style="color:var(--mute)">${m.length} ahli · SU: ${su?esc(su.nama):"<i>belum dilantik</i>"}</small></div>${kur?`<button class="ico" data-pe="${p.id}" aria-label="Ubah">${ic("edit")}</button><button class="ico bad" data-pd="${p.id}" aria-label="Padam">${ic("trash")}</button>`:""}</div>`}).join("")||'<div class="empty">Tiada panitia</div>'}
-  ${S.guru.find(g=>g.peranan==="Setiausaha Kurikulum")?`<div class="hint" style="margin-top:14px">SU Kurikulum: <b>${esc(S.guru.find(g=>g.peranan==="Setiausaha Kurikulum").nama)}</b></div>`:""}</div></div>`;
+  ${(kur?S.panitia:S.panitia.filter(p=>p.id===S.panitiaId)).map(p=>{const m=ahliDi(p.id);const su=m.find(g=>rolDi(g,p.id)==="Setiausaha Panitia");return`<div class="act"><div style="flex:1"><b>${esc(p.nama)}</b><br><small style="color:var(--mute)">${m.length} ahli · SU: ${su?esc(su.nama):"<i>belum dilantik</i>"}</small></div>${kur?`<button class="ico" data-pe="${p.id}" aria-label="Ubah">${ic("edit")}</button><button class="ico bad" data-pd="${p.id}" aria-label="Padam">${ic("trash")}</button>`:""}</div>`}).join("")||'<div class="empty">Tiada panitia</div>'}
+  ${S.guru.find(g=>mem(g).some(m=>m.r==="Setiausaha Kurikulum"))?`<div class="hint" style="margin-top:14px">SU Kurikulum: <b>${esc(S.guru.find(g=>mem(g).some(m=>m.r==="Setiausaha Kurikulum")).nama)}</b></div>`:""}</div></div>`;
  $("#gq").oninput=e=>{q=e.target.value.toLowerCase();draw()};$("#ga").onclick=()=>form();
  $("#gi").onclick=()=>pickCSV(importGuru);
  $("#gt0").onclick=()=>saveFile("templat-guru.csv","nama,jawatan,panitia,peranan\nAhmad bin Ali,Guru Akademik Biasa,Matematik,Ahli Panitia\n");
  const pa=$("#pa");if(pa)pa.onclick=()=>modal("Tambah Panitia",[{k:"nama",l:"Nama Panitia (cth: Matematik)",r:1}],{},d=>{S.panitia.push({id:uid(),nama:d.nama});save();shell();route(true)});
  $$("[data-pe]",el).forEach(b=>b.onclick=()=>{const p=S.panitia.find(x=>x.id===b.dataset.pe);modal("Ubah Panitia",[{k:"nama",l:"Nama Panitia",r:1}],p,d=>{p.nama=d.nama;save();shell();route(true)})});
- $$("[data-pd]",el).forEach(b=>b.onclick=()=>confirmDel("Padam panitia? Guru kekal tetapi tanpa panitia.",()=>{const id=b.dataset.pd;S.panitia=S.panitia.filter(p=>p.id!==id);S.guru.forEach(g=>{if(g.panitiaId===id)g.panitiaId=""});if(S.panitiaId===id){S.role="kur"}save();shell();route(true)}));
+ $$("[data-pd]",el).forEach(b=>b.onclick=()=>confirmDel("Padam panitia? Guru kekal tetapi tanpa panitia.",()=>{const id=b.dataset.pd;S.panitia=S.panitia.filter(p=>p.id!==id);S.guru.forEach(g=>{if(inP(g,id)){let ms=mem(g).filter(m=>m.p!==id);if(!ms.length)ms=[{p:"",r:"Ahli Panitia"}];g.ahli=ms;g.panitiaId=ms[0].p;g.peranan=ms[0].r}});if(S.panitiaId===id){S.role="kur"}save();shell();route(true)}));
  draw();
 };
 
@@ -995,9 +1012,9 @@ VIEWS.evidens=el=>{
 /* ============ LAPORAN ============ */
 const REPORTS={
  ringkasan:["Ringkasan Kurikulum Sekolah",()=>{const g=gpsInfo(latestRows()),rp=S.rph.length;return{heads:["Perkara","Nilai"],rows:[["Jumlah murid",S.murid.length],["Jumlah guru",S.guru.length],["Jumlah panitia",S.panitia.length],["GPS sekolah (peperiksaan terkini)",d1(g.gps)],["Peratus lulus",p1(g.lulus)+"%"],["Baris RPT",S.rpt.length],["RPH disemak",`${S.rph.filter(x=>x.disemak).length}/${rp}`],["Program",`${S.program.filter(p=>p.status==="Selesai").length} selesai / ${S.program.length}`],["Evidens SKPM lengkap",`${S.evid.filter(x=>x.done).length}/${S.evid.length}`]]}}],
- guru:["Senarai Guru",()=>({heads:["Bil","Nama","Jawatan","Panitia","Peranan"],rows:myGuru().map((g,i)=>[i+1,g.nama,g.jawatan,pName(g.panitiaId),g.peranan])})],
+ guru:["Senarai Guru",()=>({heads:["Bil","Nama","Jawatan","Panitia","Peranan"],rows:myGuru().map((g,i)=>[i+1,g.nama,g.jawatan,mem(g).map(m=>pName(m.p)||"—").join(", "),mem(g).map(m=>m.r).join(", ")])})],
  murid:["Senarai Murid",()=>({heads:["Bil","Nama","Kelas","Jantina"],rows:S.murid.slice().sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama)).map((m,i)=>[i+1,m.nama,m.kelas,m.jantina==="P"?"Perempuan":"Lelaki"])})],
- statusrph:["Status RPT & RPH",()=>({heads:["Guru","Panitia","RPH Dihantar","RPH Disemak","Belum Disemak"],rows:myGuru().map(g=>{const r=S.rph.filter(x=>x.guruId===g.id);return[g.nama,pName(g.panitiaId),r.length,r.filter(x=>x.disemak).length,r.filter(x=>!x.disemak).length]})})],
+ statusrph:["Status RPT & RPH",()=>({heads:["Guru","Panitia","RPH Dihantar","RPH Disemak","Belum Disemak"],rows:myGuru().map(g=>{const r=S.rph.filter(x=>x.guruId===g.id);return[g.nama,mem(g).map(m=>pName(m.p)||"—").join(", "),r.length,r.filter(x=>x.disemak).length,r.filter(x=>!x.disemak).length]})})],
  analisis:["Analisis Pencapaian Akademik",()=>{const L=latestExam(visMarkah());const R=latestRows();return{title:L?`Analisis Pencapaian ${L.jenis} ${L.tahun}`:"Analisis Pencapaian",heads:["Mata Pelajaran","Calon","A","B","C","D-E","% Lulus","GPMP"],rows:R.map(m=>{const c=calc(m);return[pName(m.panitiaId),c.calon,num(m.A),num(m.B),num(m.C),num(m.DE),p1(c.lulus)+"%",d1(c.gpmp)]})}}],
  program:["Program & Aktiviti",()=>({heads:["Program","Jenis","Tarikh","Penyelaras","Kemajuan","Status"],rows:S.program.map(p=>[p.nama,p.jenis,fmtD(p.tarikh),p.penyelaras,p.kemajuan+"%",p.status])})],
  cerap:["Pencerapan PdP",()=>({heads:["Tarikh","Guru","Kelas","Jenis","Status"],rows:cerapStat().L.slice().sort((a,b)=>a.tarikh.localeCompare(b.tarikh)).map(x=>[fmtD(x.tarikh),gname(x.guruId),x.kelas,x.jenis,x.status])})],
@@ -1106,7 +1123,7 @@ function calHTML(){
 VIEWS.dashboard=el=>{
  const kur=S.role==="kur",G=myGuru(),t=todayISO();
  const gi=gpsInfo(latestRows()),gid=new Set(G.map(g=>g.id)),RP=S.rph.filter(x=>gid.has(x.guruId)),blm=RP.filter(x=>!x.disemak).length;
- const me=kur?S.set.sukur:((S.guru.find(g=>g.panitiaId===S.panitiaId&&g.peranan==="Setiausaha Panitia")||{}).nama||"SU Panitia");
+ const me=kur?S.set.sukur:((S.guru.find(g=>rolDi(g,S.panitiaId)==="Setiausaha Panitia")||{}).nama||"SU Panitia");
  const L=S.murid.filter(x=>x.jantina==="L").length,evp=S.evid.length?Math.round(S.evid.filter(x=>x.done).length/S.evid.length*100):0;
  const st=[["users","Murid",S.murid.length,`L ${L} · P ${S.murid.length-L}`,"#dbeafe","#1d4ed8"],["users","Guru",G.length,kur?"semua panitia":esc(pName(S.panitiaId)),"#ede9fe","#6d28d9"],["chart","GPS",d1(gi.gps),"peperiksaan terkini","#fff1c2","#8a5a00"],["check","Peratus Lulus",p1(gi.lulus)+"%","semua mata pelajaran","#dcfce7","#15803d"],["edit","RPH Disemak",(RP.length?Math.round((RP.length-blm)/RP.length*100):0)+"%",blm+" belum disemak","#fce7f3","#be185d"],["flag","Program",S.program.length,S.program.filter(p=>p.status==="Selesai").length+" selesai","#ccfbf1","#0f766e"]];
  const tiles=[["Jadual Waktu","Lihat jadual kelas","jadual","table","linear-gradient(135deg,#fb923c,#f59e0b)"],["Semak RPH",blm+" belum disemak","rph","edit","linear-gradient(135deg,#06b6d4,#3b82f6)"],["Analisis Akademik","GPS & pencapaian","analisis","chart","linear-gradient(135deg,#a78bfa,#7c3aed)"],[kur?"Evidens SKPM":"Bahan PdP",kur?evp+"% lengkap":"Nota & fail",kur?"evidens":"bahan",kur?"check":"clip","linear-gradient(135deg,#4ade80,#16a34a)"]];
@@ -1129,7 +1146,7 @@ VIEWS.dashboard=el=>{
    <div class="card"><div class="sh" style="margin:0 0 10px"><h3>Jadual Waktu · ${HARI[hi]}</h3><a href="#jadual">Lihat ›</a></div>${jd.map(x=>`<div class="act"><span class="tag t-blue">${SLOT[x.slot]||""}</span><span style="flex:1"><b>${esc(x.kelas)}</b> · ${esc(pName(x.panitiaId))}<br><small style="color:var(--mute)">${esc(gname(x.guruId))}</small></span></div>`).join("")||'<div class="empty" style="padding:14px">Tiada jadual.</div>'}</div>
    <div class="card"><div class="sh" style="margin:0 0 10px"><h3>Takwim Akan Datang</h3><a href="#perancangan">Lihat ›</a></div>${upc.map(x=>`<div class="act"><span class="tag t-gold">${fmtD(x.tarikh).replace(/ \d{4}$/,"")}</span><span style="flex:1"><b>${esc(x.tajuk)}</b></span></div>`).join("")||'<div class="empty" style="padding:14px">Tiada takwim.</div>'}</div>
   </div>
-  ${pans.length?`<div class="sh"><h3>Panitia</h3><a href="#guru">Lihat semua ›</a></div><div class="cgrid">${pans.map((p,i)=>{const m=S.guru.filter(g=>g.panitiaId===p.id),k=m.find(g=>g.peranan==="Ketua Panitia");return`<div class="cc" style="background:${cg[i%3]}"><b>${esc(p.nama)}</b><small>Ketua: ${esc(k?k.nama.split(" ").slice(0,2).join(" "):"—")}</small><div class="av">${m.slice(0,4).map(g=>`<i>${esc(g.nama[0])}</i>`).join("")}<span>${m.length} ahli</span></div></div>`}).join("")}</div>`:""}
+  ${pans.length?`<div class="sh"><h3>Panitia</h3><a href="#guru">Lihat semua ›</a></div><div class="cgrid">${pans.map((p,i)=>{const m=ahliDi(p.id),k=m.find(g=>rolDi(g,p.id)==="Ketua Panitia");return`<div class="cc" style="background:${cg[i%3]}"><b>${esc(p.nama)}</b><small>Ketua: ${esc(k?k.nama.split(" ").slice(0,2).join(" "):"—")}</small><div class="av">${m.slice(0,4).map(g=>`<i>${esc(g.nama[0])}</i>`).join("")}<span>${m.length} ahli</span></div></div>`}).join("")}</div>`:""}
   <div class="card" style="margin-top:22px"><div class="sh" style="margin:0 0 10px"><h3>RPH Terkini</h3><a href="#rph">Lihat semua ›</a></div><div class="scroll"><table class="tbl"><thead><tr><th>Tarikh</th><th>Guru</th><th>Kelas</th><th>Topik</th><th>Status</th></tr></thead><tbody>${[...RP].sort((a,b)=>b.tarikh.localeCompare(a.tarikh)).slice(0,5).map(x=>`<tr><td>${fmtD(x.tarikh)}</td><td>${esc(gname(x.guruId))}</td><td>${esc(x.kelas)}</td><td><b>${esc(x.topik)}</b></td><td><span class="tag ${x.disemak?"t-ok":"t-warn"}">${x.disemak?"Disemak":"Belum"}</span></td></tr>`).join("")||'<tr><td colspan="5" class="empty">Tiada RPH.</td></tr>'}</tbody></table></div></div>
  </div>
  <div class="dside"><div class="card prof"><div class="pav">${esc(me[0]||"?")}</div><b>${esc(me||"Isi Profil Sekolah")}</b><small>${kur?esc(S.set.jawSukur):"SU Panitia · "+esc(pName(S.panitiaId))}</small>${kur?'<a class="btn pri" href="#profil">Profil Sekolah</a>':'<a class="btn pri" href="#guru">Panitia Saya</a>'}</div>
@@ -1140,13 +1157,14 @@ VIEWS.dashboard=el=>{
 
 /* ============ SURAT LANTIKAN ============ */
 VIEWS.surat=el=>{
- const s=S.set,G=myGuru();
+ const s=S.set,G=myGuru(),kurS=S.role==="kur";
+ const E=G.flatMap(g=>mem(g).map((m,i)=>({k:g.id+"|"+i,nama:g.nama,jawatan:g.jawatan,peranan:m.r,panitiaId:m.p})).filter(e=>kurS||e.panitiaId===S.panitiaId));
  const st={sel:new Set(),jaw:""};
  el.innerHTML=`<div class="gen"><div class="card"><h3><i></i>Tetapan Surat</h3>
  <div class="f"><label>Jenis surat</label><select id="jn"><option value="lantikan">Surat Lantikan (tempoh setahun)</option><option value="tugasan">Surat Tugasan Program</option></select></div>
  <div class="f"><label>Penerima (pilih seorang atau ramai)</label>
   <div class="toolbar" style="margin-bottom:8px"><button class="btn sm" id="sa">Pilih Semua</button><button class="btn sm" id="sn">Kosongkan</button><span class="hint" id="cnt" style="margin:0 0 0 auto"></span></div>
-  <div class="chklist" id="cl">${G.map(g=>`<label class="chk"><input type="checkbox" value="${g.id}"><span>${esc(g.nama)}</span><small>${esc(g.peranan)}${g.panitiaId?" · "+esc(pName(g.panitiaId)):""}</small></label>`).join("")||'<div class="empty">Tambah guru dahulu di menu Guru &amp; Panitia.</div>'}</div></div>
+  <div class="chklist" id="cl">${E.map(e=>`<label class="chk"><input type="checkbox" value="${e.k}"><span>${esc(e.nama)}</span><small>${esc(e.peranan)}${e.panitiaId?" · "+esc(pName(e.panitiaId)):""}</small></label>`).join("")||'<div class="empty">Tambah guru dahulu di menu Guru &amp; Panitia.</div>'}</div></div>
  <div class="f"><label>Jawatan dalam surat</label><select id="jw"><option value="">Ikut peranan setiap guru (automatik)</option>${PERANAN.map(p=>`<option>${p}</option>`).join("")}</select></div>
  <div id="fp" hidden><div class="row"><div class="f"><label>Nama Program</label><input type="text" id="pgm" placeholder="cth: Karnival Sains"></div><div class="f"><label>Tarikh Program</label><input type="date" id="tpg" value="${todayISO()}"></div></div></div>
  <div class="f"><label>Tahun dalam surat</label><input type="text" id="ty" value="${esc(s.tahunSurat||s.tahun)}" placeholder="cth: 2026/2027"><div class="hint">Mengubah tahun turut mengisi Tempoh Mula dan Tamat (boleh diubah semula di bawah).</div></div>
@@ -1158,7 +1176,7 @@ VIEWS.surat=el=>{
  <div class="hint">Dalam dialog cetak, pilih <b>Save as PDF</b> untuk simpan satu fail PDF bagi semua surat.</div></div>
  <div class="pv"><div class="hd"><span>PRATONTON (semua surat)</span><span id="pc"></span></div><div class="pvbox" id="pvb"></div></div></div>`;
  const build=()=>{
-  const list=G.filter(g=>st.sel.has(g.id)),base=+$("#rs").value||1,jn=$("#jn").value;
+  const list=E.filter(e=>st.sel.has(e.k)),base=+$("#rs").value||1,jn=$("#jn").value;
   return(list.length?list:[{nama:"Nama Penerima",jawatan:"Jawatan Guru",peranan:st.jaw||"Ahli Panitia",panitiaId:S.role==="pan"?S.panitiaId:(S.panitia[0]||{}).id}]).map((g,i)=>{
    const per=jn==="tugasan"?(st.jaw||"Ahli Jawatankuasa Program"):(st.jaw||g.peranan),custom=$("#tg").value.split("\n").map(x=>x.trim()).filter(Boolean);
    return{jenisSurat:jn,program:$("#pgm").value,tarikhProg:$("#tpg").value,nama:g.nama,jawHakiki:g.jawatan||"",jawatan:per,panitia:jn==="tugasan"||per==="Setiausaha Kurikulum"?"":pName(g.panitiaId),ruj:s.rujSurat?`${s.rujSurat} ( ${base+i} )`:`${s.kod}/KUR/${s.tahun}/${String(base+i).padStart(3,"0")}`,tahunSurat:$("#ty").value.trim(),tarikh:$("#td").value,mula:$("#tm").value,tamat:$("#tt").value,tugas:custom.length?custom:(S.tugas[per])||TUGAS[per]||[],tembusan:$("#tb").value.trim()}})};
@@ -1192,9 +1210,9 @@ VIEWS.sijil=el=>{
  <div class="hint">Pilih <b>Landscape</b> &amp; hidupkan <b>Background graphics</b> dalam dialog cetak jika tidak automatik.</div></div>
  <div class="pv"><div class="hd"><span>PRATONTON (sijil pertama)</span><span id="pc"></span></div><div class="pvbox" id="pvb"></div></div></div>`;
  const setTxt=()=>{$("#tx").value=CERT_TXT[st.jenis].b};setTxt();
- const items=()=>st.src==="guru"?G.map(g=>[g.id,g.nama,g.peranan]):S.murid.filter(m=>!$("#sk").value||m.kelas===$("#sk").value).map(m=>[m.id,m.nama,m.kelas]);
+ const items=()=>st.src==="guru"?G.map(g=>[g.id,g.nama,jawG(g)]):S.murid.filter(m=>!$("#sk").value||m.kelas===$("#sk").value).map(m=>[m.id,m.nama,m.kelas]);
  const list=()=>{const L=items();$("#cl").innerHTML=L.map(([id,n,x])=>`<label class="chk"><input type="checkbox" value="${id}" ${st.sel.has(id)?"checked":""}><span>${esc(n)}</span><small>${esc(x)}</small></label>`).join("")||'<div class="empty">Tiada senarai.</div>'};
- const names=()=>{const a=[...st.sel].map(id=>{const g=S.guru.find(x=>x.id===id);if(g&&(kur||g.panitiaId===S.panitiaId))return{nama:g.nama,jawatan:g.peranan+(g.panitiaId?" "+pName(g.panitiaId):"")};const m=S.murid.find(x=>x.id===id);return m?{nama:m.nama,jawatan:$("#pc2").value||"peserta"}:null}).filter(Boolean);
+ const names=()=>{const a=[...st.sel].map(id=>{const g=S.guru.find(x=>x.id===id);if(g&&(kur||inP(g,S.panitiaId)))return{nama:g.nama,jawatan:jawG(g)};const m=S.murid.find(x=>x.id===id);return m?{nama:m.nama,jawatan:$("#pc2").value||"peserta"}:null}).filter(Boolean);
   $("#ex").value.split("\n").map(x=>x.trim()).filter(Boolean).forEach(n=>a.push({nama:n,jawatan:$("#pc2").value||"peserta"}));return a};
  const build=n=>{const L=names().slice(0,n||1e9),base=+$("#sq").value||1,T=CERT_TXT[st.jenis];
   return(L.length?L:[{nama:"Nama Penerima",jawatan:"Jawatan"}]).map((p,i)=>{const no=`${s.kod}/SJL/${s.tahun}/${String(base+i).padStart(4,"0")}`;
