@@ -383,7 +383,7 @@ function seed(){
 }
 const VIEWS={};
 const ENV=typeof claude!=="undefined"&&!!claude.use;
-const COLS=["panitia","guru","program","rpt","rph","evid","murid","markah","jadual","bahan","takwim","pelan","cerap","log"];
+const COLS=["panitia","guru","program","rpt","rph","evid","murid","markah","jadual","bahan","takwim","pelan","cerap","sumbangan","log"];
 const skeleton=()=>{const s=seed();s.demo=false;s.panitiaId="";COLS.forEach(c=>s[c]=[]);s.tugas={};
  ["sekolah","alamat","tel","emel","kod","pengetua","sukur"].forEach(k=>s.set[k]="");s.set.jenis="";s.set.jawPengetua="Guru Besar";s.set.jawSukur="Guru Penolong Kanan Kurikulum";return s};
 const localLoad=()=>{try{return JSON.parse(localStorage.getItem(KEY))||skeleton()}catch{return skeleton()}};
@@ -862,6 +862,33 @@ VIEWS.bahan=el=>{
  $("#ba").onclick=()=>pans.length?form():toast("Tambah panitia dahulu");draw();
 };
 
+/* ============ SUMBANGAN ============ */
+const KAT_SUM=["Akademik","Kokurikulum","Pentadbiran","Kursus / Latihan","Komuniti","Lain-lain"];
+VIEWS.sumbangan=el=>{
+ const f={q:"",k:"",d1:"",d2:""};
+ const form=x=>{x=x||{tarikh:todayISO(),kategori:KAT_SUM[0],files:[]};
+  let files=[...(x.files||[])];const orig=new Set(files.map(a=>a.path));
+  const list=o=>{$("#sf",o).innerHTML=files.map((a,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:#f1f5ff;border-radius:10px;margin-top:6px;font-size:13px"><span style="flex:1;word-break:break-all">📎 ${esc(a.nama)} <small style="color:var(--mute)">${fmtSaiz(a.saiz||0)}</small></span><button type="button" class="ico bad" data-x="${i}" aria-label="Buang fail">✕</button></div>`).join("");
+   $$("[data-x]",o).forEach(b=>b.onclick=()=>{const a=files.splice(+b.dataset.x,1)[0];if(!orig.has(a.path))sbStore().remove([a.path]);list(o)})};
+  modal(x.id?"Ubah Sumbangan":"Tambah Sumbangan",[{k:"tarikh",l:"Tarikh",t:"date",r:1},{k:"tajuk",l:"Tajuk Sumbangan",r:1},{k:"kategori",l:"Kategori",t:"select",o:KAT_SUM},{k:"keterangan",l:"Keterangan (apa yang disumbang)",t:"area"}],x,d=>{
+   if(x.id)orig.forEach(pt=>{if(!files.some(a=>a.path===pt))sbStore().remove([pt])});
+   d.files=files;if(x.id)Object.assign(x,d);else S.sumbangan.push({id:uid(),...d});save();draw()},
+   SBM?DZ+'<div id="sf"></div>':'<p class="hint">Muat naik bukti hanya tersedia dalam versi dalam talian.</p>',
+   o=>{if(!SBM)return;list(o);sbDrop(o,r=>{if(r){files.push(r);list(o)}})})};
+ el.innerHTML=`<div class="card"><div class="toolbar"><input type="text" id="sq" placeholder="Cari tajuk / keterangan…" aria-label="Cari"><select id="sk" style="max-width:170px" aria-label="Kategori"><option value="">Semua kategori</option>${KAT_SUM.map(k=>`<option>${k}</option>`).join("")}</select><label style="margin:0;display:flex;gap:6px;align-items:center">Dari<input type="date" id="s1" style="width:auto"></label><label style="margin:0;display:flex;gap:6px;align-items:center">Hingga<input type="date" id="s2" style="width:auto"></label><div class="sp"></div><button class="btn pri" id="sa">${ic("plus")}Tambah Sumbangan</button></div><div class="hint" id="ss" style="margin:-4px 0 14px"></div><div id="sl"></div></div>`;
+ function draw(){const q=f.q.toLowerCase();
+  const L=S.sumbangan.filter(x=>(!f.k||x.kategori===f.k)&&(!f.d1||x.tarikh>=f.d1)&&(!f.d2||x.tarikh<=f.d2)&&((x.tajuk||"")+" "+(x.keterangan||"")).toLowerCase().includes(q)).sort((a,b)=>b.tarikh.localeCompare(a.tarikh));
+  $("#ss").textContent=L.length?`${L.length} sumbangan · ${L.reduce((n,x)=>n+(x.files||[]).length,0)} fail bukti`:"";
+  let cur="";
+  $("#sl").innerHTML=L.map(x=>{const t=new Date(x.tarikh+"T00:00:00"),g=MS[t.getMonth()]+" "+t.getFullYear(),h=g!==cur?`<h4 style="margin:18px 0 8px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.8px">${g}</h4>`:"";cur=g;
+   return h+`<div style="display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)"><div style="flex:none;width:54px;text-align:center"><b style="font-size:22px;display:block;line-height:1">${t.getDate()}</b><small style="color:var(--mute)">${MS[t.getMonth()].slice(0,3)}</small></div><div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(x.tajuk)}</b><span class="tag t-blue">${esc(x.kategori)}</span></div>${x.keterangan?`<p style="margin:6px 0;font-size:13.5px;white-space:pre-wrap">${esc(x.keterangan)}</p>`:""}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${(x.files||[]).map((a,i)=>`<button class="btn sm" data-o="${x.id}" data-i="${i}">📎 ${esc(a.nama)}</button>`).join("")}</div></div><div style="flex:none;white-space:nowrap"><button class="ico" data-e="${x.id}" aria-label="Ubah">${ic("edit")}</button> <button class="ico bad" data-d="${x.id}" aria-label="Padam">${ic("trash")}</button></div></div>`}).join("")||'<div class="empty">Tiada sumbangan. Tekan “Tambah Sumbangan”.</div>';
+  $$("[data-o]",el).forEach(b=>b.onclick=()=>sbOpenFile(S.sumbangan.find(x=>x.id===b.dataset.o).files[+b.dataset.i].path));
+  $$("[data-e]",el).forEach(b=>b.onclick=()=>form(S.sumbangan.find(x=>x.id===b.dataset.e)));
+  $$("[data-d]",el).forEach(b=>b.onclick=()=>confirmDel("Padam sumbangan ini beserta fail buktinya?",async()=>{const x=S.sumbangan.find(y=>y.id===b.dataset.d);if((x.files||[]).length)await sbStore().remove(x.files.map(a=>a.path));S.sumbangan=S.sumbangan.filter(y=>y.id!==x.id);save();draw()}))}
+ $("#sq").oninput=e=>{f.q=e.target.value;draw()};$("#sk").onchange=e=>{f.k=e.target.value;draw()};$("#s1").onchange=e=>{f.d1=e.target.value;draw()};$("#s2").onchange=e=>{f.d2=e.target.value;draw()};
+ $("#sa").onclick=()=>form();draw();
+};
+
 /* ============ PEPERIKSAAN ============ */
 VIEWS.peperiksaan=el=>{
  const kur=S.role==="kur",pans=kur?S.panitia:S.panitia.filter(p=>p.id===S.panitiaId);
@@ -995,6 +1022,7 @@ const ROUTES=[
  {id:"cerapan",l:"Pencerapan PdP",i:"search",sub:"Sesi pencerapan pengajaran dan pemantauan pematuhan",all:1},
  {id:"jadual",l:"Jadual Waktu",i:"table",sub:"Jadual waktu kelas, semakan guru bertindih",all:1},
  {id:"bahan",l:"Bahan PdP",i:"clip",sub:"Simpanan bahan pengajaran dan pembelajaran",all:1},
+ {id:"sumbangan",l:"Sumbangan",i:"award",sub:"Rekod sumbangan sepanjang tahun beserta bukti",all:1,nw:1},
  {sec:"Akademik"},
  {id:"peperiksaan",l:"Peperiksaan",i:"chart",sub:"Keputusan peperiksaan mengikut mata pelajaran",all:1},
  {id:"analisis",l:"Analisis",i:"chart",sub:"GPS, peratus lulus dan pencapaian akademik",all:1},
@@ -1037,6 +1065,7 @@ $("#gs").oninput=e=>{
  S.murid.forEach(m=>has(m.nama)&&r.push([m.nama,"Murid · "+m.kelas,"murid"]));
  S.program.forEach(p=>has(p.nama)&&r.push([p.nama,"Program","program"]));
  S.bahan.forEach(x=>has(x.tajuk)&&r.push([x.tajuk,"Bahan PdP","bahan"]));
+ S.sumbangan.forEach(x=>has(x.tajuk)&&r.push([x.tajuk,"Sumbangan","sumbangan"]));
  b.innerHTML=r.slice(0,8).map(([n,t,id])=>`<a href="#${id}"${t==="Menu"?"":` data-n="${esc(n)}"`}><b>${markTxt(n,q)}</b><small>${esc(t)}</small></a>`).join("")||'<div class="empty" style="padding:14px">Tiada hasil</div>';b.hidden=false};
 document.addEventListener("click",e=>{if(!e.target.closest("#gsw"))$("#gr").hidden=true;if(!e.target.closest("#bellw"))$("#np").hidden=true;const ra=e.target.closest("#gr a,#np a");if(ra){HL=ra.dataset.n||"";$("#gr").hidden=true;$("#np").hidden=true;$("#gs").value="";if(HL&&ra.getAttribute("href")===location.hash)route()}});
 function route(keep){
