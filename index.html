@@ -768,12 +768,16 @@ VIEWS.rpt=el=>{
  const form=()=>{let up=null;
   modal("Muat Naik RPT",[{k:"panitiaId",l:"Panitia / Mata Pelajaran",t:"select",o:pans.map(p=>[p.id,p.nama])},{k:"tahun",l:"Tingkatan",t:"select",o:TAHUN},{k:"catatan",l:"Catatan"}],{panitiaId:f.p,tahun:f.t||TAHUN[0]},d=>{
    if(!up)return toast("Pilih fail dahulu"),false;S.rpt.push({id:uid(),...d,...up,tarikh:todayISO()});save();draw()},
-   '<div class="f"><button type="button" class="btn sm" id="bu">⬆ Pilih fail (PDF / Word / Excel, maks. 20 MB)</button><div class="hint" id="bn"></div></div>',
-   o=>{$("#bu",o).onclick=()=>{const i=document.createElement("input");i.type="file";i.accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,image/*";
-    i.onchange=async()=>{const fl=i.files[0];if(!fl)return;if(fl.size>20971520)return toast("Fail melebihi 20 MB");
-     $("#bn",o).textContent="Memuat naik…";const path=`${CL.uid}/${uid()}-${fl.name.replace(/[^\w.\-]+/g,"_")}`;
-     const{error}=await sbStore().upload(path,fl);if(error){console.error(error);up=null;$("#bn",o).textContent="Gagal dimuat naik. Cuba lagi.";return}
-     up={nama:fl.name,path,saiz:fl.size};$("#bn",o).textContent="✓ "+fl.name+" ("+fmtSaiz(fl.size)+")"};i.click()}})};
+   '<div class="f"><div id="dz" tabindex="0" role="button" style="border:2px dashed var(--line);border-radius:14px;padding:22px 14px;text-align:center;cursor:pointer;color:var(--mute);font-size:13px">⬆ Seret fail ke sini atau klik untuk pilih<br><small>PDF / Word / Excel / PowerPoint / gambar, maks. 20 MB</small></div><div class="hint" id="bn"></div></div>',
+   o=>{const dz=$("#dz",o),bn=$("#bn",o);
+    const send=async fl=>{if(!fl)return;if(fl.size>20971520)return toast("Fail melebihi 20 MB");
+     bn.textContent="Memuat naik…";const path=`${CL.uid}/${uid()}-${fl.name.replace(/[^\w.\-]+/g,"_")}`;
+     const{error}=await sbStore().upload(path,fl);if(error){console.error(error);up=null;bn.textContent="Gagal dimuat naik. Cuba lagi.";return}
+     up={nama:fl.name,path,saiz:fl.size};bn.textContent="✓ "+fl.name+" ("+fmtSaiz(fl.size)+")"};
+    const pick=()=>{const i=document.createElement("input");i.type="file";i.accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,image/*";i.onchange=()=>send(i.files[0]);i.click()};
+    dz.onclick=pick;dz.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
+    dz.ondragover=e=>{e.preventDefault();dz.style.borderColor="var(--blue)"};dz.ondragleave=()=>dz.style.borderColor="";
+    dz.ondrop=e=>{e.preventDefault();dz.style.borderColor="";send(e.dataTransfer.files[0])}})};
  el.innerHTML=`<div class="card"><div class="toolbar">${kur?`<select id="fp" style="max-width:220px" aria-label="Panitia">${pans.map(p=>`<option value="${p.id}">${esc(p.nama)}</option>`).join("")}</select>`:`<b>${esc(pans[0].nama)}</b>`}<select id="ft" style="max-width:180px" aria-label="Tingkatan"><option value="">Semua tingkatan</option>${TAHUN.map(t=>`<option>${t}</option>`).join("")}</select><div class="sp"></div><button class="btn pri" id="ra">${ic("plus")}Muat Naik RPT</button></div>
  <div class="scroll"><table class="tbl"><thead><tr><th>Tingkatan</th><th>Fail</th><th>Catatan</th><th>Tarikh</th><th></th></tr></thead><tbody id="rb"></tbody></table></div></div>`;
  const rows=()=>S.rpt.filter(x=>x.path&&x.panitiaId===f.p&&(!f.t||x.tahun===f.t)).sort((a,b)=>a.tahun.localeCompare(b.tahun)||a.nama.localeCompare(b.nama));
