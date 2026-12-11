@@ -759,6 +759,16 @@ VIEWS.perancangan=el=>{
 const TAHUN=["Tingkatan 1","Tingkatan 2","Tingkatan 3","Tingkatan 4","Tingkatan 5"];
 const fmtSaiz=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
 const sbStore=()=>SBC.storage.from("files");
+const DZ='<div class="f"><div id="dz" tabindex="0" role="button" style="border:2px dashed var(--line);border-radius:14px;padding:22px 14px;text-align:center;cursor:pointer;color:var(--mute);font-size:13px">⬆ Seret fail ke sini atau klik untuk pilih<br><small>PDF / Word / Excel / PowerPoint / gambar, maks. 20 MB</small></div><div class="hint" id="bn"></div></div>';
+function sbDrop(o,cb){const dz=$("#dz",o),bn=$("#bn",o);
+ const send=async fl=>{if(!fl)return;if(fl.size>20971520)return toast("Fail melebihi 20 MB");
+  bn.textContent="Memuat naik…";const path=`${CL.uid}/${uid()}-${fl.name.replace(/[^\w.\-]+/g,"_")}`;
+  const{error}=await sbStore().upload(path,fl);if(error){console.error(error);cb(null);bn.textContent="Gagal dimuat naik. Cuba lagi.";return}
+  cb({nama:fl.name,path,saiz:fl.size});bn.textContent="✓ "+fl.name+" ("+fmtSaiz(fl.size)+")"};
+ const pick=()=>{const i=document.createElement("input");i.type="file";i.accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,image/*";i.onchange=()=>send(i.files[0]);i.click()};
+ dz.onclick=pick;dz.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
+ dz.ondragover=e=>{e.preventDefault();dz.style.borderColor="var(--blue)"};dz.ondragleave=()=>dz.style.borderColor="";
+ dz.ondrop=e=>{e.preventDefault();dz.style.borderColor="";send(e.dataTransfer.files[0])}}
 async function sbOpenFile(path){const w=window.open("","_blank");try{const{data,error}=await sbStore().createSignedUrl(path,300);if(error)throw error;w.location=data.signedUrl}catch(e){console.error(e);if(w)w.close();toast("Fail tidak dapat dibuka")}}
 VIEWS.rpt=el=>{
  const kur=S.role==="kur",pans=kur?S.panitia:S.panitia.filter(p=>p.id===S.panitiaId);
@@ -768,16 +778,7 @@ VIEWS.rpt=el=>{
  const form=()=>{let up=null;
   modal("Muat Naik RPT",[{k:"panitiaId",l:"Panitia / Mata Pelajaran",t:"select",o:pans.map(p=>[p.id,p.nama])},{k:"tahun",l:"Tingkatan",t:"select",o:TAHUN},{k:"catatan",l:"Catatan"}],{panitiaId:f.p,tahun:f.t||TAHUN[0]},d=>{
    if(!up)return toast("Pilih fail dahulu"),false;S.rpt.push({id:uid(),...d,...up,tarikh:todayISO()});save();draw()},
-   '<div class="f"><div id="dz" tabindex="0" role="button" style="border:2px dashed var(--line);border-radius:14px;padding:22px 14px;text-align:center;cursor:pointer;color:var(--mute);font-size:13px">⬆ Seret fail ke sini atau klik untuk pilih<br><small>PDF / Word / Excel / PowerPoint / gambar, maks. 20 MB</small></div><div class="hint" id="bn"></div></div>',
-   o=>{const dz=$("#dz",o),bn=$("#bn",o);
-    const send=async fl=>{if(!fl)return;if(fl.size>20971520)return toast("Fail melebihi 20 MB");
-     bn.textContent="Memuat naik…";const path=`${CL.uid}/${uid()}-${fl.name.replace(/[^\w.\-]+/g,"_")}`;
-     const{error}=await sbStore().upload(path,fl);if(error){console.error(error);up=null;bn.textContent="Gagal dimuat naik. Cuba lagi.";return}
-     up={nama:fl.name,path,saiz:fl.size};bn.textContent="✓ "+fl.name+" ("+fmtSaiz(fl.size)+")"};
-    const pick=()=>{const i=document.createElement("input");i.type="file";i.accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,image/*";i.onchange=()=>send(i.files[0]);i.click()};
-    dz.onclick=pick;dz.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
-    dz.ondragover=e=>{e.preventDefault();dz.style.borderColor="var(--blue)"};dz.ondragleave=()=>dz.style.borderColor="";
-    dz.ondrop=e=>{e.preventDefault();dz.style.borderColor="";send(e.dataTransfer.files[0])}})};
+   DZ,o=>sbDrop(o,r=>up=r))};
  el.innerHTML=`<div class="card"><div class="toolbar">${kur?`<select id="fp" style="max-width:220px" aria-label="Panitia">${pans.map(p=>`<option value="${p.id}">${esc(p.nama)}</option>`).join("")}</select>`:`<b>${esc(pans[0].nama)}</b>`}<select id="ft" style="max-width:180px" aria-label="Tingkatan"><option value="">Semua tingkatan</option>${TAHUN.map(t=>`<option>${t}</option>`).join("")}</select><div class="sp"></div><button class="btn pri" id="ra">${ic("plus")}Muat Naik RPT</button></div>
  <div class="scroll"><table class="tbl"><thead><tr><th>Tingkatan</th><th>Fail</th><th>Catatan</th><th>Tarikh</th><th></th></tr></thead><tbody id="rb"></tbody></table></div></div>`;
  const rows=()=>S.rpt.filter(x=>x.path&&x.panitiaId===f.p&&(!f.t||x.tahun===f.t)).sort((a,b)=>a.tahun.localeCompare(b.tahun)||a.nama.localeCompare(b.nama));
@@ -834,13 +835,14 @@ VIEWS.bahan=el=>{
  let q="",pf="";const kur=S.role==="kur";
  const pans=kur?S.panitia:S.panitia.filter(p=>p.id===S.panitiaId),G=myGuru();
  const form=x=>{x=x||{jenis:"Slaid",panitiaId:(pans[0]||{}).id||"",guruId:(G[0]||{}).id||"",tarikh:todayISO()};
-  modal(x.id?"Ubah Bahan":"Tambah Bahan",[{k:"tajuk",l:"Tajuk Bahan",r:1},{k:"panitiaId",l:"Panitia",t:"select",o:pans.map(p=>[p.id,p.nama])},{k:"jenis",l:"Jenis",t:"select",o:["Slaid","Lembaran Kerja","Video","Nota","Pautan"]},{k:"guruId",l:"Guru",t:"select",o:G.map(g=>[g.id,g.nama])},{k:"tarikh",l:"Tarikh",t:"date"},{k:"pautan",l:"Pautan (https://… atau muat naik fail)"},{k:"nota",l:"Nota",t:"area"}],x,d=>{if(x.id)Object.assign(x,d);else S.bahan.push({id:uid(),...d});save();draw()},'<button type="button" class="btn sm" id="bu" style="margin-bottom:12px">⬆ Muat naik fail</button>',o=>{$("#bu",o).onclick=()=>pickUpload(f=>{$("[name=pautan]",o).value="/_blob/"+f.id})})};
+  modal(x.id?"Ubah Bahan":"Tambah Bahan",[{k:"tajuk",l:"Tajuk Bahan",r:1},{k:"panitiaId",l:"Panitia",t:"select",o:pans.map(p=>[p.id,p.nama])},{k:"jenis",l:"Jenis",t:"select",o:["Slaid","Lembaran Kerja","Video","Nota","Pautan"]},{k:"guruId",l:"Guru",t:"select",o:G.map(g=>[g.id,g.nama])},{k:"tarikh",l:"Tarikh",t:"date"},{k:"pautan",l:"Pautan (https://… atau muat naik fail)"},{k:"nota",l:"Nota",t:"area"}],x,d=>{if(x.id)Object.assign(x,d);else S.bahan.push({id:uid(),...d});save();draw()},SBM?DZ:'<button type="button" class="btn sm" id="bu" style="margin-bottom:12px">⬆ Muat naik fail</button>',o=>{if(SBM)sbDrop(o,r=>{if(r)$("[name=pautan]",o).value="sb:"+r.path});else $("#bu",o).onclick=()=>pickUpload(f=>{$("[name=pautan]",o).value="/_blob/"+f.id})})};
  el.innerHTML=`<div class="card"><div class="toolbar"><input type="text" id="bq" placeholder="Cari bahan…" aria-label="Cari"><select id="bp" style="max-width:200px" aria-label="Panitia"><option value="">Semua panitia</option>${pans.map(p=>`<option value="${p.id}">${esc(p.nama)}</option>`).join("")}</select><div class="sp"></div><button class="btn pri" id="ba">${ic("plus")}Tambah Bahan</button></div><div class="grid g6" id="bg"></div></div>`;
- const safe=u=>/^(https:\/\/|\/_blob\/)/.test(u||"");
+ const safe=u=>/^(https:\/\/|\/_blob\/|sb:)/.test(u||"");
  function draw(){const L=S.bahan.filter(x=>(kur||x.panitiaId===S.panitiaId)&&(!pf||x.panitiaId===pf)&&(x.tajuk||"").toLowerCase().includes(q));
-  $("#bg").innerHTML=L.map(x=>`<div class="card" style="padding:16px;box-shadow:none;border:1px solid var(--line)"><span class="tag t-blue">${esc(x.jenis)}</span><h4 style="margin:10px 0 4px">${esc(x.tajuk)}</h4><small style="color:var(--mute)">${esc(pName(x.panitiaId))} · ${esc(gname(x.guruId))}<br>${fmtD(x.tarikh)}</small>${x.nota?`<p class="hint">${esc(x.nota)}</p>`:""}<div style="display:flex;gap:6px;margin-top:10px">${safe(x.pautan)?`<a class="btn sm pri" href="${esc(x.pautan)}" target="_blank" rel="noopener">Buka</a>`:""}<button class="ico" data-e="${x.id}" aria-label="Ubah">${ic("edit")}</button><button class="ico bad" data-d="${x.id}" aria-label="Padam">${ic("trash")}</button></div></div>`).join("")||'<div class="empty" style="grid-column:1/-1">Tiada bahan PdP.</div>';
+  $("#bg").innerHTML=L.map(x=>`<div class="card" style="padding:16px;box-shadow:none;border:1px solid var(--line)"><span class="tag t-blue">${esc(x.jenis)}</span><h4 style="margin:10px 0 4px">${esc(x.tajuk)}</h4><small style="color:var(--mute)">${esc(pName(x.panitiaId))} · ${esc(gname(x.guruId))}<br>${fmtD(x.tarikh)}</small>${x.nota?`<p class="hint">${esc(x.nota)}</p>`:""}<div style="display:flex;gap:6px;margin-top:10px">${safe(x.pautan)?(x.pautan.startsWith("sb:")?`<button class="btn sm pri" data-o="${x.id}">Buka</button>`:`<a class="btn sm pri" href="${esc(x.pautan)}" target="_blank" rel="noopener">Buka</a>`):""}<button class="ico" data-e="${x.id}" aria-label="Ubah">${ic("edit")}</button><button class="ico bad" data-d="${x.id}" aria-label="Padam">${ic("trash")}</button></div></div>`).join("")||'<div class="empty" style="grid-column:1/-1">Tiada bahan PdP.</div>';
   $$("[data-e]",el).forEach(b=>b.onclick=()=>form(S.bahan.find(x=>x.id===b.dataset.e)));
-  $$("[data-d]",el).forEach(b=>b.onclick=()=>confirmDel("Padam bahan ini?",()=>{S.bahan=S.bahan.filter(x=>x.id!==b.dataset.d);save();draw()}))}
+  $$("[data-o]",el).forEach(b=>b.onclick=()=>sbOpenFile(S.bahan.find(x=>x.id===b.dataset.o).pautan.slice(3)));
+  $$("[data-d]",el).forEach(b=>b.onclick=()=>confirmDel("Padam bahan ini?",async()=>{const x=S.bahan.find(y=>y.id===b.dataset.d);if((x.pautan||"").startsWith("sb:"))await sbStore().remove([x.pautan.slice(3)]);S.bahan=S.bahan.filter(y=>y.id!==x.id);save();draw()}))}
  $("#bq").oninput=e=>{q=e.target.value.toLowerCase();draw()};$("#bp").onchange=e=>{pf=e.target.value;draw()};
  $("#ba").onclick=()=>pans.length?form():toast("Tambah panitia dahulu");draw();
 };
