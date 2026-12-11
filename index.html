@@ -202,7 +202,7 @@ nav a.on{background:linear-gradient(90deg,#5b45e0,#7c6cf0);color:#fff;box-shadow
 .pill{border-radius:16px}
 .top{padding:18px 0}
 .gsw,.bellw{position:relative}
-.gsw input{width:260px;border-radius:14px;background:#fff;border-color:transparent;box-shadow:var(--sh);padding-left:14px}
+.gsw{flex:0 1 260px;min-width:120px}.gsw input{width:100%;border-radius:14px;background:#fff;border-color:transparent;box-shadow:var(--sh);padding-left:14px}
 #gr,#np{position:absolute;top:calc(100% + 8px);right:0;width:min(330px,86vw);background:#fff;border-radius:16px;box-shadow:0 24px 48px -16px rgba(30,27,75,.4);padding:8px;z-index:60}
 #gr[hidden],#np[hidden]{display:none}
 #gr a,#np a{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:13.5px}
@@ -351,7 +351,7 @@ function seed(){
   ["Kamaruddin bin Yusof","Guru Akademik Biasa","ps","Ketua Panitia"],["Nurul Huda binti Ali","Guru Akademik Biasa","ps","Setiausaha Panitia"],["Zulkifli bin Omar","Guru Akademik Biasa","pk","Ketua Panitia"]
  ].map(([nama,jawatan,panitiaId,peranan])=>({id:uid(),nama,jawatan,panitiaId,peranan}));
  const pr=[["Program Literasi dan Numerasi","Intervensi","2026-09-22","Nor Aini binti Salleh",100,"Selesai"],["Pemulihan Khas","Intervensi","2026-12-11","Farah Diana binti Zainal",88,"Sedang Berjalan"],["Kuiz Sejarah Peringkat Sekolah","Aktiviti","2026-10-27","Hairul Nizam bin Daud",100,"Selesai"],["Karnival Sains dan Matematik","Program Akademik","2026-12-31","Norazlan bin Hashim",35,"Sedang Berjalan"],["Bengkel Teknik Menjawab","Program Akademik","2027-01-15","Kamaruddin bin Yusof",0,"Dirancang"]].map(([nama,jenis,tarikh,penyelaras,kemajuan,status])=>({id:uid(),nama,jenis,tarikh,penyelaras,kemajuan,status}));
- const rpt=[["pm","Tahun 4",1,"Nombor Bulat hingga 100 000","Membaca dan menulis nombor"],["pm","Tahun 4",2,"Nombor Bulat hingga 100 000","Nilai tempat dan nilai digit"],["pm","Tahun 4",3,"Tambah dalam lingkungan 100 000","Operasi tambah"],["pb","Tahun 4",1,"Unit 1: Budaya Kita","Mendengar dan bertutur"],["pb","Tahun 4",2,"Unit 1: Budaya Kita","Membaca petikan"]].map(([panitiaId,tahun,minggu,unit,standard])=>({id:uid(),panitiaId,tahun,minggu,unit,standard,catatan:""}));
+ const rpt=[];
  const rph=[[4,"2026-12-08","4 Cemerlang","Nombor Bulat hingga 100 000","Murid dapat menyebut nilai tempat nombor hingga 100 000.","Set induksi, penerangan, latihan berkumpulan, penilaian.","Murid menguasai objektif.",true],[5,"2026-12-09","4 Bestari","Tambah dalam lingkungan 100 000","Murid dapat menambah dua nombor.","Demonstrasi, latih tubi, kuiz.","",false],[2,"2026-12-08","4 Cemerlang","Unit 1: Budaya Kita","Murid dapat membaca petikan dengan sebutan betul.","Bacaan berpandu, soal jawab.","",false]].map(([i,tarikh,kelas,topik,objektif,aktiviti,refleksi,disemak])=>({id:uid(),guruId:g[i].id,tarikh,kelas,topik,objektif,aktiviti,refleksi,disemak}));
  const M=["Ahmad Aiman","Muhammad Irfan","Danish Haziq","Adam Zikri","Faris Hakim","Zaim Iskandar","Harith Imran","Syafiq Amsyar"],F=["Nur Aisyah","Siti Hana","Alya Balqis","Qistina Sofea","Nabila Husna","Amirah Sarah","Iman Dania","Aleeya Zahra"];
  const murid=[];for(let i=0;i<32;i++){const m=i%2===0;murid.push({id:uid(),nama:m?M[(i>>1)%8]+" bin "+(i<16?"Abdullah":"Ismail"):F[(i>>1)%8]+" binti "+(i<16?"Hassan":"Yusof"),kelas:i%4<2?"4 Cemerlang":"4 Bestari",jantina:m?"L":"P"})}
@@ -523,7 +523,7 @@ function modal(title,fields,val,onSave,extra,onOpen){
  document.body.appendChild(o);
  const close=()=>o.remove();
  $("[data-x]",o).onclick=close;o.onclick=e=>{if(e.target===o)close()};
- $("form",o).onsubmit=e=>{e.preventDefault();const d={};new FormData(e.target).forEach((v,k)=>d[k]=v);onSave(d);close()};
+ $("form",o).onsubmit=e=>{e.preventDefault();const d={};new FormData(e.target).forEach((v,k)=>d[k]=v);if(onSave(d)!==false)close()};
  const first=$("input,select,textarea",o);first&&first.focus();if(onOpen)onOpen(o);
 }
 function confirmDel(msg,fn){modal("Padam?",[],{},()=>fn(),`<p style="margin-bottom:14px;color:var(--mute);font-size:14px">${esc(msg)}</p>`)}
@@ -756,23 +756,33 @@ VIEWS.perancangan=el=>{
 };
 
 /* ============ RPT ============ */
-const TAHUN=["Tahun 1","Tahun 2","Tahun 3","Tahun 4","Tahun 5","Tahun 6","Tingkatan 1","Tingkatan 2","Tingkatan 3","Tingkatan 4","Tingkatan 5"];
+const TAHUN=["Tingkatan 1","Tingkatan 2","Tingkatan 3","Tingkatan 4","Tingkatan 5"];
+const fmtSaiz=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const sbStore=()=>SBC.storage.from("files");
+async function sbOpenFile(path){const w=window.open("","_blank");try{const{data,error}=await sbStore().createSignedUrl(path,300);if(error)throw error;w.location=data.signedUrl}catch(e){console.error(e);if(w)w.close();toast("Fail tidak dapat dibuka")}}
 VIEWS.rpt=el=>{
  const kur=S.role==="kur",pans=kur?S.panitia:S.panitia.filter(p=>p.id===S.panitiaId);
  if(!pans.length){el.innerHTML='<div class="card empty">Tambah panitia dahulu di menu Guru &amp; Panitia.</div>';return}
+ if(!SBM){el.innerHTML='<div class="card empty">Muat naik RPT hanya tersedia dalam versi dalam talian (log masuk).</div>';return}
  const f={p:pans[0].id,t:""};
- const form=x=>{x=x||{panitiaId:f.p,tahun:f.t||"Tahun 4",minggu:(S.rpt.filter(y=>y.panitiaId===f.p).length+1)};
-  modal(x.id?"Ubah RPT":"Tambah RPT",[{k:"panitiaId",l:"Panitia / Mata Pelajaran",t:"select",o:pans.map(p=>[p.id,p.nama])},{k:"tahun",l:"Tahun / Tingkatan",t:"select",o:TAHUN},{k:"minggu",l:"Minggu",t:"number",r:1},{k:"unit",l:"Unit / Tema / Tajuk",r:1},{k:"standard",l:"Standard Kandungan & Pembelajaran",t:"area"},{k:"catatan",l:"Catatan"}],x,d=>{d.minggu=Math.max(1,+d.minggu||1);if(x.id)Object.assign(x,d);else S.rpt.push({id:uid(),...d});save();draw()})};
- el.innerHTML=`<div class="card"><div class="toolbar">${kur?`<select id="fp" style="max-width:220px" aria-label="Panitia">${pans.map(p=>`<option value="${p.id}">${esc(p.nama)}</option>`).join("")}</select>`:`<b>${esc(pans[0].nama)}</b>`}<select id="ft" style="max-width:180px" aria-label="Tahun"><option value="">Semua tahun</option>${TAHUN.map(t=>`<option>${t}</option>`).join("")}</select><div class="sp"></div><button class="btn" id="rp0">${ic("print")}Cetak RPT</button><button class="btn pri" id="ra">${ic("plus")}Tambah Minggu</button></div>
- <div class="scroll"><table class="tbl"><thead><tr><th>Minggu</th><th>Tahun</th><th>Unit / Tajuk</th><th>Standard Pembelajaran</th><th>Catatan</th><th></th></tr></thead><tbody id="rb"></tbody></table></div></div>`;
- const rows=()=>S.rpt.filter(x=>x.panitiaId===f.p&&(!f.t||x.tahun===f.t)).sort((a,b)=>a.tahun.localeCompare(b.tahun)||a.minggu-b.minggu);
+ const form=()=>{let up=null;
+  modal("Muat Naik RPT",[{k:"panitiaId",l:"Panitia / Mata Pelajaran",t:"select",o:pans.map(p=>[p.id,p.nama])},{k:"tahun",l:"Tingkatan",t:"select",o:TAHUN},{k:"catatan",l:"Catatan"}],{panitiaId:f.p,tahun:f.t||TAHUN[0]},d=>{
+   if(!up)return toast("Pilih fail dahulu"),false;S.rpt.push({id:uid(),...d,...up,tarikh:todayISO()});save();draw()},
+   '<div class="f"><button type="button" class="btn sm" id="bu">⬆ Pilih fail (PDF / Word / Excel, maks. 20 MB)</button><div class="hint" id="bn"></div></div>',
+   o=>{$("#bu",o).onclick=()=>{const i=document.createElement("input");i.type="file";i.accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,image/*";
+    i.onchange=async()=>{const fl=i.files[0];if(!fl)return;if(fl.size>20971520)return toast("Fail melebihi 20 MB");
+     $("#bn",o).textContent="Memuat naik…";const path=`${CL.uid}/${uid()}-${fl.name.replace(/[^\w.\-]+/g,"_")}`;
+     const{error}=await sbStore().upload(path,fl);if(error){console.error(error);up=null;$("#bn",o).textContent="Gagal dimuat naik. Cuba lagi.";return}
+     up={nama:fl.name,path,saiz:fl.size};$("#bn",o).textContent="✓ "+fl.name+" ("+fmtSaiz(fl.size)+")"};i.click()}})};
+ el.innerHTML=`<div class="card"><div class="toolbar">${kur?`<select id="fp" style="max-width:220px" aria-label="Panitia">${pans.map(p=>`<option value="${p.id}">${esc(p.nama)}</option>`).join("")}</select>`:`<b>${esc(pans[0].nama)}</b>`}<select id="ft" style="max-width:180px" aria-label="Tingkatan"><option value="">Semua tingkatan</option>${TAHUN.map(t=>`<option>${t}</option>`).join("")}</select><div class="sp"></div><button class="btn pri" id="ra">${ic("plus")}Muat Naik RPT</button></div>
+ <div class="scroll"><table class="tbl"><thead><tr><th>Tingkatan</th><th>Fail</th><th>Catatan</th><th>Tarikh</th><th></th></tr></thead><tbody id="rb"></tbody></table></div></div>`;
+ const rows=()=>S.rpt.filter(x=>x.path&&x.panitiaId===f.p&&(!f.t||x.tahun===f.t)).sort((a,b)=>a.tahun.localeCompare(b.tahun)||a.nama.localeCompare(b.nama));
  function draw(){const L=rows();
-  $("#rb").innerHTML=L.map(x=>`<tr><td><b>${x.minggu}</b></td><td>${esc(x.tahun)}</td><td>${esc(x.unit)}</td><td>${esc(x.standard)}</td><td>${esc(x.catatan)}</td><td style="white-space:nowrap"><button class="ico" data-e="${x.id}" aria-label="Ubah">${ic("edit")}</button> <button class="ico bad" data-d="${x.id}" aria-label="Padam">${ic("trash")}</button></td></tr>`).join("")||'<tr><td colspan="6" class="empty">Tiada RPT. Tekan “Tambah Minggu”.</td></tr>';
-  $$("[data-e]",el).forEach(b=>b.onclick=()=>form(S.rpt.find(x=>x.id===b.dataset.e)));
-  $$("[data-d]",el).forEach(b=>b.onclick=()=>confirmDel("Padam baris RPT ini?",()=>{S.rpt=S.rpt.filter(x=>x.id!==b.dataset.d);save();draw()}))}
+  $("#rb").innerHTML=L.map(x=>`<tr><td>${esc(x.tahun)}</td><td><b>${esc(x.nama)}</b><br><small style="color:var(--mute)">${fmtSaiz(x.saiz||0)}</small></td><td>${esc(x.catatan||"")}</td><td>${fmtD(x.tarikh)}</td><td style="white-space:nowrap"><button class="btn sm pri" data-o="${x.id}">Buka</button> <button class="ico bad" data-d="${x.id}" aria-label="Padam">${ic("trash")}</button></td></tr>`).join("")||'<tr><td colspan="5" class="empty">Tiada RPT. Tekan “Muat Naik RPT”.</td></tr>';
+  $$("[data-o]",el).forEach(b=>b.onclick=()=>sbOpenFile(S.rpt.find(x=>x.id===b.dataset.o).path));
+  $$("[data-d]",el).forEach(b=>b.onclick=()=>confirmDel("Padam fail RPT ini?",async()=>{const x=S.rpt.find(y=>y.id===b.dataset.d);await sbStore().remove([x.path]);S.rpt=S.rpt.filter(y=>y.id!==x.id);save();draw()}))}
  const fp=$("#fp");if(fp)fp.onchange=e=>{f.p=e.target.value;draw()};
- $("#ft").onchange=e=>{f.t=e.target.value;draw()};$("#ra").onclick=()=>form();
- $("#rp0").onclick=()=>printDocs(repHTML(`Rancangan Pengajaran Tahunan ${pName(f.p)} ${f.t}`.trim()+" "+S.set.tahun,["Minggu","Tahun","Unit / Tajuk","Standard Pembelajaran","Catatan"],rows().map(x=>[x.minggu,x.tahun,x.unit,x.standard||"",x.catatan||""])),"letter");
+ $("#ft").onchange=e=>{f.t=e.target.value;draw()};$("#ra").onclick=form;
  draw();
 };
 
@@ -782,11 +792,8 @@ VIEWS.rph=el=>{
  if(!G.length){el.innerHTML='<div class="card empty">Tambah guru dahulu di menu Guru &amp; Panitia.</div>';return}
  let st="",cur=[];
  const pr=L=>{if(!L.length)return toast("Tiada RPH untuk dicetak");printDocs(L.map(x=>rphHTML(x,gname(x.guruId),S.set.sukur)).join(""),"letter")};
- const rptList=kur?S.rpt:S.rpt.filter(r=>r.panitiaId===S.panitiaId);
  const form=x=>{x=x||{guruId:G[0].id,tarikh:todayISO(),disemak:false};
-  const pick=`<div class="f"><label>Ambil topik daripada RPT (pilihan)</label><select id="rpk"><option value="">— pilih minggu RPT —</option>${rptList.map(r=>`<option value="${r.id}">${esc(pName(r.panitiaId))} · ${esc(r.tahun)} · M${r.minggu} · ${esc(r.unit)}</option>`).join("")}</select></div>`;
-  modal(x.id?"Ubah RPH":"Tambah RPH",[{k:"guruId",l:"Guru",t:"select",o:G.map(g=>[g.id,g.nama])},{k:"tarikh",l:"Tarikh",t:"date",r:1},{k:"kelas",l:"Kelas / Mata Pelajaran",r:1},{k:"topik",l:"Topik",r:1},{k:"objektif",l:"Objektif Pembelajaran",t:"area"},{k:"aktiviti",l:"Aktiviti PdP",t:"area"},{k:"refleksi",l:"Refleksi",t:"area"}],x,d=>{if(x.id)Object.assign(x,d);else S.rph.push({id:uid(),disemak:false,...d});save();draw()},pick,o=>{
-   $("#rpk",o).onchange=e=>{const r=S.rpt.find(y=>y.id===e.target.value);if(!r)return;$("[name=topik]",o).value=r.unit;$("[name=objektif]",o).value=r.standard||"";const k=$("[name=kelas]",o);if(!k.value)k.value=r.tahun}})};
+  modal(x.id?"Ubah RPH":"Tambah RPH",[{k:"guruId",l:"Guru",t:"select",o:G.map(g=>[g.id,g.nama])},{k:"tarikh",l:"Tarikh",t:"date",r:1},{k:"kelas",l:"Kelas / Mata Pelajaran",r:1},{k:"topik",l:"Topik",r:1},{k:"objektif",l:"Objektif Pembelajaran",t:"area"},{k:"aktiviti",l:"Aktiviti PdP",t:"area"},{k:"refleksi",l:"Refleksi",t:"area"}],x,d=>{if(x.id)Object.assign(x,d);else S.rph.push({id:uid(),disemak:false,...d});save();draw()})};
  el.innerHTML=`<div class="card"><div class="toolbar"><select id="fs" style="max-width:200px" aria-label="Status"><option value="">Semua status</option><option value="1">Disemak</option><option value="0">Belum disemak</option></select><div class="sp"></div><button class="btn" id="hp">${ic("print")}Cetak Senarai</button><button class="btn pri" id="ha">${ic("plus")}Tambah RPH</button></div>
  <div class="scroll"><table class="tbl"><thead><tr><th>Tarikh</th><th>Guru</th><th>Kelas</th><th>Topik</th><th>Status</th><th></th></tr></thead><tbody id="hb"></tbody></table></div></div>`;
  function draw(){const ids=new Set(G.map(g=>g.id));const L=S.rph.filter(x=>ids.has(x.guruId)&&(st===""||(x.disemak?"1":"0")===st)).sort((a,b)=>b.tarikh.localeCompare(a.tarikh));cur=L;
