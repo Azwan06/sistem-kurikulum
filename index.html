@@ -727,8 +727,8 @@ VIEWS.guru=el=>{
   const all=(g.id?mem(g):[{p:kur?"":S.panitiaId,r:"Ahli Panitia"}]).map(m=>({...m})),keep=kur?[]:all.filter(m=>m.p!==S.panitiaId),vis=kur?all:all.filter(m=>m.p===S.panitiaId);
   const popt=[["","— Tiada (Pentadbiran) —"]].concat(S.panitia.filter(p=>kur||p.id===S.panitiaId).map(p=>[p.id,p.nama])),ropt=kur?PERANAN:PERANAN.filter(x=>x!=="Setiausaha Kurikulum");
   const opts=(L,v)=>L.map(q=>{const[a,b]=Array.isArray(q)?q:[q,q];return`<option value="${esc(a)}" ${a===v?"selected":""}>${esc(b)}</option>`}).join("");
-  const draw2=o=>{$("#ml",o).innerHTML=vis.map((m,i)=>`<div style="display:flex;gap:8px;margin-bottom:8px"><select data-i="${i}" data-f="p" style="flex:1" aria-label="Panitia">${opts(popt,m.p)}</select><select data-i="${i}" data-f="r" style="flex:1" aria-label="Peranan">${opts(ropt,m.r)}</select><button type="button" class="ico bad" data-x="${i}" aria-label="Buang">✕</button></div>`).join("");
-   $$("[data-x]",o).forEach(b=>b.onclick=()=>{vis.splice(+b.dataset.x,1);draw2(o)})};
+  const draw2=o=>{$("#ml",o).innerHTML=vis.map((m,i)=>`<div style="display:flex;gap:8px;margin-bottom:8px"><select data-i="${i}" data-f="p" style="flex:1" aria-label="Panitia">${opts(popt,m.p)}</select><select data-i="${i}" data-f="r" style="flex:1" aria-label="Peranan">${opts(ropt,m.r)}</select><button type="button" class="ico bad" data-rm="${i}" aria-label="Buang">✕</button></div>`).join("");
+   $$("[data-rm]",o).forEach(b=>b.onclick=()=>{vis.splice(+b.dataset.rm,1);draw2(o)})};
   modal(g.id?"Ubah Guru":"Tambah Guru",[{k:"nama",l:"Nama Penuh",r:1},{k:"jawatan",l:"Jawatan Hakiki (cth: Guru Cemerlang)"}],g,d=>{
    const seen=new Set();let ms=keep.concat(vis).filter(m=>{const k=m.p+"|"+m.r;return seen.has(k)?false:(seen.add(k),true)});if(!ms.length)ms=[{p:"",r:"Ahli Panitia"}];
    d.ahli=ms;d.panitiaId=ms[0].p;d.peranan=ms[0].r; // medan lama disegerak dengan keahlian pertama
@@ -897,8 +897,8 @@ VIEWS.sumbangan=el=>{
  const f={q:"",k:"",d1:"",d2:""};
  const form=x=>{x=x||{tarikh:todayISO(),kategori:KAT_SUM[0],files:[]};
   let files=[...(x.files||[])];const orig=new Set(files.map(a=>a.path));
-  const list=o=>{$("#sf",o).innerHTML=files.map((a,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:#f1f5ff;border-radius:10px;margin-top:6px;font-size:13px"><span style="flex:1;word-break:break-all">📎 ${esc(a.nama)} <small style="color:var(--mute)">${fmtSaiz(a.saiz||0)}</small></span><button type="button" class="ico bad" data-x="${i}" aria-label="Buang fail">✕</button></div>`).join("");
-   $$("[data-x]",o).forEach(b=>b.onclick=()=>{const a=files.splice(+b.dataset.x,1)[0];if(!orig.has(a.path))sbStore().remove([a.path]);list(o)})};
+  const list=o=>{$("#sf",o).innerHTML=files.map((a,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;background:#f1f5ff;border-radius:10px;margin-top:6px;font-size:13px"><span style="flex:1;word-break:break-all">📎 ${esc(a.nama)} <small style="color:var(--mute)">${fmtSaiz(a.saiz||0)}</small></span><button type="button" class="ico bad" data-rm="${i}" aria-label="Buang fail">✕</button></div>`).join("");
+   $$("[data-rm]",o).forEach(b=>b.onclick=()=>{const a=files.splice(+b.dataset.rm,1)[0];if(!orig.has(a.path))sbStore().remove([a.path]);list(o)})};
   modal(x.id?"Ubah Sumbangan":"Tambah Sumbangan",[{k:"tarikh",l:"Tarikh",t:"date",r:1},{k:"tajuk",l:"Tajuk Sumbangan",r:1},{k:"kategori",l:"Kategori",t:"select",o:KAT_SUM},{k:"keterangan",l:"Keterangan (apa yang disumbang)",t:"area"}],x,d=>{
    if(x.id)orig.forEach(pt=>{if(!files.some(a=>a.path===pt))sbStore().remove([pt])});
    d.files=files;if(x.id)Object.assign(x,d);else S.sumbangan.push({id:uid(),...d});save();draw()},
